@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/RulerCor/RCU/main/schemas/plan.schema.json",
+  "title": "RCU · 部署方案 / Deployment plan",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "apiVersion"
+  ],
+  "properties": {
+    "apiVersion": {
+      "const": "rcu/v1"
+    },
+    "modules": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "module"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,39}$",
+            "not": {
+              "pattern": "^(con|prn|aux|nul|com[0-9]|lpt[0-9]|constructor|prototype)$"
+            }
+          },
+          "module": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,39}$",
+            "not": {
+              "pattern": "^(con|prn|aux|nul|com[0-9]|lpt[0-9]|constructor|prototype)$"
+            }
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^v(0|[1-9][0-9]{0,7})\\.(0|[1-9][0-9]{0,7})\\.(0|[1-9][0-9]{0,7})$"
+          },
+          "enabled": {
+            "type": "boolean",
+            "default": false
+          },
+          "restart": {
+            "enum": [
+              "on-failure",
+              "never"
+            ],
+            "default": "on-failure"
+          },
+          "requires": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 64,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,39}$",
+              "not": {
+                "pattern": "^(con|prn|aux|nul|com[0-9]|lpt[0-9]|constructor|prototype)$"
+              }
+            },
+            "uniqueItems": true
+          },
+          "settings": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^[a-z][a-zA-Z0-9]{0,31}$",
+              "not": {
+                "enum": [
+                  "constructor",
+                  "prototype"
+                ]
+              }
+            },
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 253,
+              "pattern": "^[^\\u0000\\r\\n]*$"
+            }
+          }
+        }
+      }
+    },
+    "hosts": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "host",
+          "modules"
+        ],
+        "properties": {
+          "host": {
+            "$ref": "#/properties/modules/items/properties/id"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "modules": {
+            "$ref": "#/properties/modules"
+          }
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "required": [
+        "modules"
+      ]
+    },
+    {
+      "required": [
+        "hosts"
+      ]
+    }
+  ]
+}

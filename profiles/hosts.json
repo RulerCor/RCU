@@ -1,0 +1,30 @@
+{
+  "apiVersion": "rcu/v1",
+  "hosts": [
+    {
+      "host": "local",
+      "modules": [
+        {
+          "id": "office",
+          "module": "rcproxy",
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "host": "edge-one",
+      "modules": [
+        {
+          "id": "edge",
+          "module": "rcproxy-node",
+          "enabled": false
+        },
+        {
+          "id": "relay",
+          "module": "rcremote-relay",
+          "enabled": false
+        }
+      ]
+    }
+  ]
+}

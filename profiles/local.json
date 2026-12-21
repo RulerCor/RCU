@@ -1,0 +1,15 @@
+{
+  "apiVersion": "rcu/v1",
+  "modules": [
+    {
+      "id": "proxy-local",
+      "module": "rcproxy",
+      "enabled": true,
+      "settings": {
+        "mode": "local",
+        "port": "8787",
+        "nodePort": "9443"
+      }
+    }
+  ]
+}

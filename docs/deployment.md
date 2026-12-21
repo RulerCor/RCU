@@ -1,0 +1,151 @@
+# 部署与运维
+
+[返回首页](../README.md) · [English](deployment.en.md) · [方案和模块](modules.md)
+
+## 启动 CORE
+
+解压对应平台的 RCU。使用专用的普通用户账号运行，桌面模块需在图形会话中启动。以下命令假设程序已经位于 PATH。Windows 可在 PowerShell 中用 `.\rcu.exe` 替代 `rcu`。
+
+| 命令 | 效果 |
+| --- | --- |
+| `rcu` | 前台启动并打开管理台。此数据目录已有 CORE 时直接打开管理台 |
+| `rcu up` | 后台启动并显示状态。`rcu up profiles/windows.json` 会接着应用方案 |
+| `rcu serve` | 前台运行，适合服务管理器。加 `--browser` 自动打开管理台 |
+| `rcu open` | 在本机浏览器里登录 |
+| `rcu link` | 输出一次性本机登录链接，60 秒有效。请勿转发或记入日志 |
+| `rcu down` | 按依赖倒序关闭托管进程并退出 CORE。再次启动时恢复启用状态 |
+| `rcu help` | 查看命令和参数 |
+
+管理台只监听 `127.0.0.1:17880`。端口被占用时可使用 `rcu up --port 0` 自动分配端口。浏览器登录会话保留在当前标签页中，最长 12 小时。CORE 重启后使用 `rcu open` 重新登录。不要把本地控制接口代理到公网。
+
+默认工作目录在 Windows 为 `%LOCALAPPDATA%\RCU`，Linux 为 `$XDG_CONFIG_HOME/rcu` 或 `~/.config/rcu`，macOS 为 `~/Library/Application Support/rcu`。用 `RCU_HOME` 或每次加 `--home DIR` 选择独立目录。首次使用须指定空目录，Windows 使用支持 ACL 的本地磁盘，Unix 权限为 `0700`。同一目录只允许一个 CORE。`--port`、`--packages` 和 `--offline` 是启动选项，变更时先停再启动。
+
+| 目录或文件 | 用途 |
+| --- | --- |
+| `apps/<id>/<sha256>/` | 受校验的发行文件，请勿手工替换 |
+| `data/<id>/` | 运行目录、原生配置、密钥及业务数据。请保留 `.rcu-module` 归属标记 |
+| `packages/` | 本机离线发行包，可按 `vX.Y.Z/文件名` 存放同名不同版本 |
+| `cache/` | 按 SHA-256 缓存的发行包。离线修复和回滚会复用 |
+| `catalog/` | 本机注册和刷新得到的描述文件 |
+| `state.json` | 当前及前一次部署状态。请勿在运行时编辑 |
+| `logs/` | CORE 后台日志 `core.log` 和实例输出。实例日志保留当前文件和上一个约 2 MiB 的文件 |
+| `connection.json` | 运行中的本地接口地址及凭据。请勿分享 |
+
+## 按角色安装
+
+`rcu catalog` 显示当前平台可用的角色。`install` 默认停用，`start` 会立即启动并记住启用状态，`stop` 会停用。`restart` 会启动已停用的实例。`configure` 仅合并给出的设置，运行中实例的参数变化会触发重启。
+
+### RCFRP
+
+```sh
+rcu install rcfrp
+rcu start rcfrp
+```
+
+发布客户端占用 `127.0.0.1:17890`，同机只能有一个进程使用此端口。Windows 可用 `rcu show rcfrp` 打开原生窗口，从托盘导入邀请。CORE 在实例目录中固定客户端更新策略，避免运行中的程序自我替换。请保留 `rcfrp-update.json` 的 `Mode` 为 `fixed`。
+
+Linux 上用 `rcu install rcfrp-org` 安装组织节点，按[组织部署指南](https://github.com/RulerCor/RCFRP/blob/main/docs/organization.md)把分配给该节点的 `node.json` 和配套文件放到实例目录，再执行 `rcu start rcfrp-org`。独立中继使用 `rcfrp-relay`，准备 [`frps.toml` 和证书](https://github.com/RulerCor/RCFRP/blob/main/docs/deployment.md)。不要同时让 systemd 和 CORE 管理同一实例。
+
+### RCPROXY
+
+```sh
+rcu install rcproxy --as office port=8787 nodePort=9443
+rcu start office
+rcu configure office port=8788
+rcu status
+```
+
+本机模式只监听回环地址。首次启动生成 `local/`，用 `local/admin.key` 登录实例管理台。管理端口可以调整，内置节点的端口在首次初始化后固定。另一组节点端口请新建实例并使用不同的管理端口。同名重装时，CORE 会从保留的本机配置读取节点端口。明确指定不同的节点端口会被拒绝。
+
+已有组织可用 `rcu install rcproxy --as org mode=native`，将**停机备份的完整副本**放入 `data/org/data/`，至少需有 `hub.json`、`admin.key` 和 `organization.db`。独立节点用 `rcu install rcproxy-node --as edge`，将签发的 `node.json` 放入 `data/edge/`，再执行 `rcu start edge`。检查域名、证书和实际监听范围。参阅 [RCPROXY 部署](https://github.com/RulerCor/RCPROXY/blob/main/docs/deployment.md)。
+
+### RCRemote
+
+- **桌面客户端**。`rcu install rcremote` 在 Windows x64 仅准备官方机器级安装包。`rcu setup rcremote` 在本机启动安装程序，按系统提示确认。`rcu desktop` 打开已登记的客户端，`rcu system-apps` 打开 Windows 应用管理。`rcu remove rcremote` 只删除所准备的安装包。Linux x64 和 macOS ARM64 使用 `rcu start rcremote`，需要图形会话及对应平台权限。
+- **组织服务**。安装 `rcremote-hub` 后，在管理台填写已启用 Device Flow 的 GitHub OAuth 应用 Client ID 和管理员数字 ID。无需填写 OAuth 客户端密钥。本机模式默认端口 `9800`，单会话带宽 `30` Mbps。首次启动在 `keys/` 生成管理与加入密钥，在 `state/` 存放数据库。`rcremote-local.json` 由 CORE 生成。组织接入、外部中继或自定义授权请切换到 `mode=native`，在实例目录准备独立的 [`hub.json` 和配套文件](https://github.com/Computerization/RCRemote/tree/main/RCRemote/bins/hub)。
+- **中继**。安装 `rcremote-relay` 后设置 `host` 为目标主机对外通告的域名或 IPv4，无协议和端口。`port` 默认 `9100`，`rooms` 默认 `64`。`managed=personal` 为独立中继，`managed=managed` 为组织托管中继。启动会对外监听 UDP。请确认网络策略并保护实例目录内的 `relay.key`。对接组织服务时按原项目流程在安全通道内配置同一密钥。CORE 不会自动更改防火墙或转发密钥。
+
+`rcu folder ID` 在本机打开数据目录。远程主机可在 `rcu status --json` 中查看路径。每种角色的原生权限、准入、证书和用户授权仍由对应项目管理。
+
+## 部署、更新与恢复
+
+```sh
+rcu plan profiles/linux.json
+rcu apply profiles/linux.json
+rcu export > saved.json
+rcu events
+rcu verify
+rcu refresh
+rcu status --json
+```
+
+- 示例 `profiles/linux.json` 面向 Linux x64。CLI 的 `plan` 和管理台预览会检查模块、版本、依赖、设置、已知端口和必需文件。实际下载、校验、原生检查与进程就绪检测在应用时进行。可用 `rcu cancel` 取消正在执行的部署。
+- 单机方案通过顶层 `modules` 指定实例，多主机方案使用 `hosts` 分组。同名实例按方案的完整设置调整，省略的字段取默认值，未列出的实例保留。更新依赖也可能重启依赖方。导出的方案含 ID、版本和非密钥设置，不包含产品数据库、账号凭据或外部配置。导出文件仍可能含主机名、管理员 ID 等信息，请妥善保管。使用支持 UTF-8 的终端保存。
+- `rcu refresh` 只检查内置项目在 GitHub 上的最新稳定版，要求所有已知平台有匹配的文件和 SHA-256。检查成功后使用 `rcu upgrade ID` 单独升级。升级 Windows Setup 仅更新下载的文件。部署前先备份数据，并为重启留出时间。
+- `rcu verify ID` 会检查托管文件。异常时先停用，再用 `rcu repair ID` 恢复受校验的文件。`rcu logs ID` 在目标机本地读取最多 64 KiB 实例输出，可能含敏感信息。控制台只展示操作事件。
+- 已知 HTTP 服务会检查回环就绪接口，其他角色检查进程存活。两者均不能证明真实业务链路可用。异常退出默认有限重试三次，正常退出不重试。`--restart never` 关闭异常重试。依赖未恢复时，依赖方会等待。
+- 核心程序先准备全部变更的发行文件。切换时按依赖顺序启动，失败会尝试恢复旧进程并记录结果。`rcu rollback` 恢复上一次变更前的版本、设置和启用状态。回滚不恢复数据库、密钥、外部文件或系统安装，数据库迁移前请做独立备份。旧发行文件需在缓存、离线目录或上游发行页可用。
+
+## 离线部署
+
+在联网电脑上为目标平台选择模块。省略模块列表可获取该平台目录里的全部角色。输出目录必须是新目录。
+
+```sh
+rcu bundle offline-linux rcfrp-org rcproxy rcremote-relay --platform linux-amd64
+```
+
+将输出目录和目标平台的 RCU 一起复制到目标机，核对来自可信来源的 `SHA256SUMS`。Linux 可在离线包目录内执行 `sha256sum -c SHA256SUMS`。若目标 CORE 已内置相同版本，可直接使用方案。目录版本较新或存在扩展产品时，先检查并逐一注册受信任的描述文件。
+
+```sh
+rcu validate catalog/rcfrp.json
+rcu register catalog/rcfrp.json
+rcu up --offline --packages packages
+rcu plan plan.json
+rcu apply plan.json
+rcu verify
+```
+
+离线包只保存所选发行文件、所属产品的完整描述、按版本固定的停用方案和校验和。`--offline` 禁止 CORE 在线下载与刷新版本。模块本身的网络行为由各自的配置决定。`--packages` 也可用 `RCU_PACKAGES` 设置。
+
+## 管理其他主机
+
+目标机安装 RCU 并启动 CORE，使登录账号能在非交互 SSH 中直接执行 `rcu bridge`。确保远端命令使用相同用户和工作目录。建议使用默认数据目录。先在本机 OpenSSH 中配置别名、核对并保存目标主机公钥，确认可以无交互登录。别名用小写字母开头，仅含小写字母、数字和连字符。
+
+```sh
+rcu hosts add edge-one
+rcu --host edge-one status
+rcu --host edge-one plan profiles/linux.json
+rcu --host edge-one apply profiles/linux.json
+rcu hosts remove edge-one
+```
+
+本地 CORE 通过 OpenSSH 向已登记的别名转发管理请求。右上角主机选择器和 CLI 共用列表。默认读取用户 SSH 配置，也可在 RCU 工作目录内提供独立的 `ssh_config`。连接强制校验主机公钥，停用代理转发和端口转发。远程模块从目标机的目录或网络获取发行包。描述注册、安装器、桌面窗口、目录打开、原始日志及 CORE 的启停需在目标机操作。删除别名只移除管理入口。
+
+### 一次分配多台主机
+
+在「本机 → 部署」里，点击已登记主机旁的「选择模块」。CORE 会读取该机的可用角色，排除已安装的模块。分别勾选本机和远程主机的角色，再点「预览部署」。这种方式默认安装为停用状态。配置变化后可点「刷新模块」重新读取。
+
+若要同时指定实例名、设置、依赖和启用状态，先将 [多主机样例](../profiles/hosts.json) 中的 `edge-one` 换成已登记的别名。选择管理台右上角的「本机」，在「部署」中导入该文件，或在本机逐步执行以下命令。不要同时加 `--host`。
+
+```sh
+rcu plan profiles/hosts.json
+rcu apply profiles/hosts.json
+rcu --host edge-one status
+```
+
+CORE 先预检所有主机，固定每台的目录版本和部署修订号。任何预检失败都不会开始应用。预检成功后，按文件顺序逐台下载、安装并切换。每台机器独立提交。中途失败会停止后续目标，并列出已完成的主机。SSH 中断后先确认目标机的实际状态。需要撤销时，核对每台的上一份部署并分别执行 `rcu rollback` 或 `rcu --host edge-one rollback`。请勿把同一工作目录登记成多个目标。
+
+## Linux 用户服务
+
+按需安装 [systemd 用户服务示例](../deploy/rcu.service)。把可执行文件放在 `~/.local/bin/rcu`，确保非交互 SSH 也能找到它。该示例适合后台服务角色。
+
+```sh
+mkdir -p ~/.local/bin ~/.config/systemd/user
+install -m 755 ./rcu ~/.local/bin/rcu
+install -m 644 deploy/rcu.service ~/.config/systemd/user/rcu.service
+systemctl --user daemon-reload
+systemctl --user enable --now rcu.service
+systemctl --user status rcu.service
+```
+
+先停掉同一目录的前台或后台 CORE。改用 systemd 后，用 `systemctl --user stop rcu.service` 关闭。退出登录后的可用性取决于该账号的用户服务策略。

@@ -1,0 +1,130 @@
+{
+  "apiVersion": "rcu/v1",
+  "product": "RCPROXY",
+  "repository": "RulerCor/RCPROXY",
+  "version": "v0.1.1",
+  "roles": [
+    {
+      "id": "rcproxy",
+      "title": "代理管理服务",
+      "titleEn": "Proxy Hub",
+      "description": "管理节点、成员与设备订阅。本机模式自动创建仅监听回环地址的管理台和内置节点。",
+      "descriptionEn": "Manage nodes, members and subscriptions. Local mode creates a loopback console and a built-in node.",
+      "driver": "rcproxy",
+      "fields": [
+        {
+          "key": "mode",
+          "label": "配置方式",
+          "labelEn": "Configuration",
+          "kind": "choice",
+          "default": "local",
+          "options": [
+            "local",
+            "native"
+          ]
+        },
+        {
+          "key": "port",
+          "label": "管理端口",
+          "labelEn": "Console port",
+          "kind": "port",
+          "default": "8787"
+        },
+        {
+          "key": "nodePort",
+          "label": "首次初始化的节点端口",
+          "labelEn": "Initial node port",
+          "kind": "port",
+          "default": "9443"
+        }
+      ],
+      "packages": {
+        "linux-amd64": {
+          "file": "RCPROXY-v0.1.1-linux-amd64.tar.gz",
+          "size": 6217015,
+          "sha256": "56a127759a8d2c0da919353e5a5e96773a18989bd69825d60f641fa2ac443ea8",
+          "entry": "RCPROXY-v0.1.1-linux-amd64/rcproxy"
+        },
+        "linux-arm64": {
+          "file": "RCPROXY-v0.1.1-linux-arm64.tar.gz",
+          "size": 5662608,
+          "sha256": "235afbc8d0429405838c986edc66ccd09d27e70cbb55e7eb653e54799d935250",
+          "entry": "RCPROXY-v0.1.1-linux-arm64/rcproxy"
+        },
+        "windows-amd64": {
+          "file": "RCPROXY-v0.1.1-windows-amd64.zip",
+          "size": 6318604,
+          "sha256": "7cf0d5fc81a291ddff9c9f97c66c1c8f3146e72a0be350f0c15eb9a9c9a10484",
+          "entry": "RCPROXY-v0.1.1-windows-amd64/rcproxy.exe"
+        },
+        "windows-arm64": {
+          "file": "RCPROXY-v0.1.1-windows-arm64.zip",
+          "size": 5700011,
+          "sha256": "dc0bb83d9b075704119a3c384925873fad58752a6f3b22de7d6944894ea183e0",
+          "entry": "RCPROXY-v0.1.1-windows-arm64/rcproxy.exe"
+        },
+        "darwin-amd64": {
+          "file": "RCPROXY-v0.1.1-darwin-amd64.tar.gz",
+          "size": 6311442,
+          "sha256": "a39c9bed7c7911f395a3ee54d29fa5cb5229891f209ade7746c3f1174e2c300e",
+          "entry": "RCPROXY-v0.1.1-darwin-amd64/rcproxy"
+        },
+        "darwin-arm64": {
+          "file": "RCPROXY-v0.1.1-darwin-arm64.tar.gz",
+          "size": 5859973,
+          "sha256": "6320ed69b3941693f1d1000ea6d7cdea2621080e41042ea78f78937b680a05ff",
+          "entry": "RCPROXY-v0.1.1-darwin-arm64/rcproxy"
+        }
+      }
+    },
+    {
+      "id": "rcproxy-node",
+      "title": "独立代理节点",
+      "titleEn": "Proxy node",
+      "description": "将管理台导出的 node.json 放入实例目录，再启动节点。",
+      "descriptionEn": "Place the node.json exported by the proxy console in the instance directory before starting.",
+      "driver": "rcproxy-node",
+      "files": [
+        "node.json"
+      ],
+      "packages": {
+        "linux-amd64": {
+          "file": "RCPROXY-v0.1.1-linux-amd64.tar.gz",
+          "size": 6217015,
+          "sha256": "56a127759a8d2c0da919353e5a5e96773a18989bd69825d60f641fa2ac443ea8",
+          "entry": "RCPROXY-v0.1.1-linux-amd64/rcproxy"
+        },
+        "linux-arm64": {
+          "file": "RCPROXY-v0.1.1-linux-arm64.tar.gz",
+          "size": 5662608,
+          "sha256": "235afbc8d0429405838c986edc66ccd09d27e70cbb55e7eb653e54799d935250",
+          "entry": "RCPROXY-v0.1.1-linux-arm64/rcproxy"
+        },
+        "windows-amd64": {
+          "file": "RCPROXY-v0.1.1-windows-amd64.zip",
+          "size": 6318604,
+          "sha256": "7cf0d5fc81a291ddff9c9f97c66c1c8f3146e72a0be350f0c15eb9a9c9a10484",
+          "entry": "RCPROXY-v0.1.1-windows-amd64/rcproxy.exe"
+        },
+        "windows-arm64": {
+          "file": "RCPROXY-v0.1.1-windows-arm64.zip",
+          "size": 5700011,
+          "sha256": "dc0bb83d9b075704119a3c384925873fad58752a6f3b22de7d6944894ea183e0",
+          "entry": "RCPROXY-v0.1.1-windows-arm64/rcproxy.exe"
+        },
+        "darwin-amd64": {
+          "file": "RCPROXY-v0.1.1-darwin-amd64.tar.gz",
+          "size": 6311442,
+          "sha256": "a39c9bed7c7911f395a3ee54d29fa5cb5229891f209ade7746c3f1174e2c300e",
+          "entry": "RCPROXY-v0.1.1-darwin-amd64/rcproxy"
+        },
+        "darwin-arm64": {
+          "file": "RCPROXY-v0.1.1-darwin-arm64.tar.gz",
+          "size": 5859973,
+          "sha256": "6320ed69b3941693f1d1000ea6d7cdea2621080e41042ea78f78937b680a05ff",
+          "entry": "RCPROXY-v0.1.1-darwin-arm64/rcproxy"
+        }
+      }
+    }
+  ]
+}

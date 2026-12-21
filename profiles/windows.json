@@ -1,0 +1,20 @@
+{
+  "apiVersion": "rcu/v1",
+  "modules": [
+    {
+      "id": "rcfrp",
+      "module": "rcfrp",
+      "enabled": false
+    },
+    {
+      "id": "rcproxy",
+      "module": "rcproxy",
+      "enabled": false
+    },
+    {
+      "id": "rcremote",
+      "module": "rcremote",
+      "enabled": false
+    }
+  ]
+}

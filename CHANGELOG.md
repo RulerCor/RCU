@@ -1,0 +1,13 @@
+# 更新记录 / Changelog
+
+## v0.1.0
+
+- RCU CORE 提供一个中英文管理台和 CLI，按平台管理 RCFRP、RCPROXY 与 RCRemote 的 8 种角色。
+- 支持实例启停、配置、依赖顺序、故障重试、文件校验、修复、卸载保留数据及上一次部署回滚。
+- 支持 JSON 方案预览、离线打包、本地描述文件热加载和通过 OpenSSH 按主机分组部署。
+- Windows 的 RCRemote 桌面版经官方机器级 Setup 安装，需在目标机上确认。
+
+- RCU CORE provides a bilingual console and CLI for eight roles across RCFRP, RCPROXY and RCRemote, filtered by platform.
+- Manage instance settings and dependencies, retry failed processes, verify and repair files, retain data on removal and roll back one deployment.
+- Preview JSON plans, prepare offline bundles, load local descriptors at runtime and deploy grouped plans to authorized hosts through OpenSSH.
+- Windows RCRemote desktop installation requires local confirmation in the official machine Setup.

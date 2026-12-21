@@ -1,0 +1,225 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/RulerCor/RCU/main/schemas/module.schema.json",
+  "title": "RCU · 产品描述 / Product descriptor",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "apiVersion",
+    "product",
+    "repository",
+    "version",
+    "roles"
+  ],
+  "properties": {
+    "apiVersion": {
+      "const": "rcu/v1"
+    },
+    "product": {
+      "type": "string",
+      "pattern": "^[a-zA-Z][a-zA-Z0-9-]{0,39}$"
+    },
+    "repository": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9-]+/[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^v(0|[1-9][0-9]{0,7})\\.(0|[1-9][0-9]{0,7})\\.(0|[1-9][0-9]{0,7})$"
+    },
+    "roles": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "items": {
+        "$ref": "#/$defs/role"
+      }
+    }
+  },
+  "$defs": {
+    "role": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "titleEn",
+        "driver",
+        "packages"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,39}$",
+          "not": {
+            "pattern": "^(con|prn|aux|nul|com[0-9]|lpt[0-9]|constructor|prototype)$"
+          }
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "titleEn": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "descriptionEn": {
+          "type": "string"
+        },
+        "driver": {
+          "enum": [
+            "process",
+            "rcfrp",
+            "rcfrp-org",
+            "rcfrp-relay",
+            "rcproxy",
+            "rcproxy-node",
+            "rcremote",
+            "rcremote-hub",
+            "rcremote-relay"
+          ]
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400,
+            "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)(?!.*\\/$)[^:\\\\\\u0000]+$"
+          }
+        },
+        "fields": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 32,
+          "items": {
+            "$ref": "#/$defs/field"
+          }
+        },
+        "args": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 64,
+          "items": {
+            "type": "string",
+            "maxLength": 512
+          }
+        },
+        "packages": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "enum": [
+              "windows-amd64",
+              "windows-arm64",
+              "linux-amd64",
+              "linux-arm64",
+              "linux-arm",
+              "darwin-amd64",
+              "darwin-arm64"
+            ]
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/asset"
+          }
+        }
+      }
+    },
+    "field": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "label",
+        "labelEn",
+        "kind"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[a-z][a-zA-Z0-9]{0,31}$",
+          "not": {
+            "enum": [
+              "constructor",
+              "prototype"
+            ]
+          }
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "labelEn": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "choice",
+            "port",
+            "number",
+            "host",
+            "account",
+            "oauth"
+          ]
+        },
+        "default": {
+          "type": "string",
+          "maxLength": 253,
+          "pattern": "^[^\\u0000\\r\\n]*$"
+        },
+        "min": {
+          "type": "integer"
+        },
+        "max": {
+          "type": "integer"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 253,
+            "pattern": "^[^\\u0000\\r\\n]*$"
+          }
+        }
+      }
+    },
+    "asset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file",
+        "size",
+        "sha256",
+        "entry"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][-a-zA-Z0-9_.]{0,180}$"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 536870912
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "entry": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400,
+          "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)(?!.*\\/$)[^:\\\\\\u0000]+$"
+        },
+        "setup": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

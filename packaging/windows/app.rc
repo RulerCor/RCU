@@ -1,0 +1,32 @@
+#include "version.h"
+
+1 ICON "rcu.ico"
+1 24 "app.manifest"
+
+1 VERSIONINFO
+FILEVERSION RCU_FILE_VERSION
+PRODUCTVERSION RCU_FILE_VERSION
+FILEFLAGSMASK 0x3fL
+FILEFLAGS 0x0L
+FILEOS 0x40004L
+FILETYPE 0x1L
+FILESUBTYPE 0x0L
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904b0"
+    BEGIN
+      VALUE "CompanyName", "RulerCor"
+      VALUE "FileDescription", "RCU CORE"
+      VALUE "FileVersion", RCU_VERSION
+      VALUE "InternalName", "rcu"
+      VALUE "OriginalFilename", "rcu.exe"
+      VALUE "ProductName", "RCU"
+      VALUE "ProductVersion", RCU_VERSION
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0409, 1200
+  END
+END

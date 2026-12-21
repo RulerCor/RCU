@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>RCU</title>
+    <link rel="icon" href="/mark.svg" />
+    <link rel="preload" as="font" href="/Saira.ttf" type="font/ttf" crossorigin />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <noscript>RCU 需要启用 JavaScript。 Enable JavaScript to use RCU.</noscript>
+    <header>
+      <div class="frame top">
+        <a class="wordmark" href="#modules" aria-label="RCU"
+          ><svg viewBox="0 0 132 40" aria-hidden="true">
+            <path fill="#fffa00" d="M0 0h35l7 7v10l-8 8 10 15H30L17 20l5-5h7l2-2v-2H0zm0 15h12v25H0z" />
+            <path
+              fill="currentColor"
+              d="M56 0h34v11H61l-2 2v14l2 2h29l-5 11H56l-9-9V9zm40 0h12v27l2 2h8l2-2V0h12v31l-9 9h-17l-10-9z"
+            /></svg
+        ></a>
+        <nav id="nav" aria-label="RCU"></nav>
+        <div class="utilities" id="utilities"></div>
+      </div>
+    </header>
+    <main class="frame" id="work" tabindex="-1">
+      <div id="heading"></div>
+      <div id="problem" role="alert" hidden></div>
+      <div id="workspace"></div>
+    </main>
+    <footer class="frame" id="foot"></footer>
+    <aside id="progress" role="status" aria-live="polite" hidden></aside>
+    <aside id="toast" role="status" aria-live="polite" hidden></aside>
+    <dialog id="modal" aria-labelledby="dialog-title"></dialog>
+    <template id="auth">
+      <div class="sign-in">
+        <img src="/mark.svg" width="64" height="64" alt="" />
+        <h1>RCU</h1>
+        <p>在运行 RCU 的电脑上执行 <code>rcu open</code> 打开管理台。</p>
+        <p>Run <code>rcu open</code> on the CORE host to sign in.</p>
+      </div>
+    </template>
+  </body>
+</html>

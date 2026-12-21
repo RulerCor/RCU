@@ -1,0 +1,11 @@
+/dist/
+/.local/
+/rcu
+/rcu.exe
+/rcu-data/
+/packages/
+*.tmp
+*.test
+*.log
+.env
+.DS_Store

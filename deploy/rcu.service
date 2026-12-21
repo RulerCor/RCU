@@ -1,0 +1,19 @@
+[Unit]
+Description=RCU CORE
+Documentation=https://github.com/RulerCor/RCU
+After=network.target
+StartLimitIntervalSec=90
+StartLimitBurst=4
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/rcu serve
+Restart=on-failure
+RestartSec=5
+KillMode=mixed
+TimeoutStopSec=120
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target
