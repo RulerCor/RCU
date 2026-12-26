@@ -31,7 +31,8 @@ rcu serve [--browser]         Run in the foreground
 rcu serve --node-listen ADDRESS --tls-cert FILE --tls-key FILE
                               Run the central CORE with an HTTPS node endpoint
 rcu serve --node-config FILE   Run an ordinary node connected to CORE
-rcu enroll NODE HTTPS-ORIGIN   Print a new node credential JSON on the central host
+rcu enroll NODE HTTPS-ORIGIN [--node-ca FILE]
+                              Print a new node credential JSON on the central host
 rcu unenroll NODE              Revoke an ordinary node on the central host
 rcu open | link | down        Browser, one-use sign-in link or graceful shutdown
 rcu catalog | status          Available modules or managed instances
@@ -64,7 +65,7 @@ type options struct {
 	json, offline, browser                             bool
 	port                                               int
 	args                                               []string
-	nodeConfig                                         string
+	nodeConfig, nodeCA                                 string
 	nodes                                              core.NodeOptions
 }
 
@@ -87,6 +88,7 @@ func parse(args []string) (options, error) {
 	fs.StringVar(&o.nodes.Cert, "tls-cert", "", "")
 	fs.StringVar(&o.nodes.Key, "tls-key", "", "")
 	fs.StringVar(&o.nodeConfig, "node-config", "", "")
+	fs.StringVar(&o.nodeCA, "node-ca", "", "")
 	flags := []string{}
 	for n := 0; n < len(args); n++ {
 		a := args[n]
@@ -102,7 +104,7 @@ func parse(args []string) (options, error) {
 			continue
 		}
 		flags = append(flags, a)
-		if slices.Contains([]string{"--as", "--requires", "--restart", "--home", "--host", "--packages", "--port", "--platform", "--node-listen", "--tls-cert", "--tls-key", "--node-config"}, a) {
+		if slices.Contains([]string{"--as", "--requires", "--restart", "--home", "--host", "--packages", "--port", "--platform", "--node-listen", "--tls-cert", "--tls-key", "--node-config", "--node-ca"}, a) {
 			n++
 			if n >= len(args) {
 				return o, fmt.Errorf("%s requires a value", a)
@@ -150,6 +152,9 @@ func run(args []string) error {
 	if o.host != "" && slices.Contains([]string{"up", "serve", "down", "open", "link", "register", "unregister", "bridge", "logs", "hosts", "folder", "setup", "show", "desktop", "system-apps", "bundle", "validate", "manifest", "scaffold", "reload", "enroll", "unenroll"}, action) {
 		return errors.New("use this command on the local host")
 	}
+	if o.nodeCA != "" && action != "enroll" {
+		return errors.New("--node-ca requires rcu enroll")
+	}
 	if o.nodeConfig != "" || o.nodes.Listen != "" || o.nodes.Cert != "" || o.nodes.Key != "" {
 		if action != "serve" && action != "up" {
 			return errors.New("node startup options require rcu serve or rcu up")
@@ -187,7 +192,17 @@ func run(args []string) error {
 		if len(rest) != 2 {
 			return errors.New("usage: rcu enroll NODE HTTPS-ORIGIN")
 		}
-		cfg, err := core.Enroll(o.home, rest[0], rest[1])
+		var ca []byte
+		if o.nodeCA != "" {
+			ca, e = readConfig(o.nodeCA)
+			if e != nil {
+				return e
+			}
+			if len(ca) == 0 {
+				return errors.New("empty CA certificate bundle")
+			}
+		}
+		cfg, err := core.Enroll(o.home, rest[0], rest[1], string(ca))
 		if err != nil {
 			return err
 		}

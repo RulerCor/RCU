@@ -74,7 +74,7 @@ func TestDeployFromCoreToOrdinaryNodes(t *testing.T) {
 	for _, target := range targets {
 		m := newManager(filepath.Join(root, target))
 		managers[target] = m
-		cfg, err := Enroll(central.home, target, ingress.URL)
+		cfg, err := Enroll(central.home, target, ingress.URL, "")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -145,14 +145,14 @@ func TestNodeCredentialAndDelivery(t *testing.T) {
 	s := &nodeService{home: home, contacts: make(map[string]*nodeContact)}
 	https := httptest.NewTLSServer(s)
 	defer https.Close()
-	cfg, err := Enroll(home, "edge", https.URL)
+	cfg, err := Enroll(home, "edge", https.URL, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Enroll(home, "edge", https.URL); err == nil || EditHosts(home, "add", "edge") == nil {
+	if _, err := Enroll(home, "edge", https.URL, ""); err == nil || EditHosts(home, "add", "edge") == nil {
 		t.Fatal("node name silently replaced")
 	}
-	if _, err := Enroll(home, "bad", "http://example.org"); err == nil {
+	if _, err := Enroll(home, "bad", "http://example.org", ""); err == nil {
 		t.Fatal("accepted non-HTTPS CORE")
 	}
 	probe := func(token, action string, body []byte) int {

@@ -1,9 +1,13 @@
 # 更新记录 / Changelog
 
-## 开发中 / Unreleased
+## v0.2.0
 
 - 支持中央 RCU CORE 和主动连接的普通节点。CORE 与节点都可以从同一份方案安装、配置和启动服务。
 - The central RCU CORE accepts outbound connections from enrolled nodes. One plan can install, configure and start services on the CORE host and its nodes.
+- 普通节点的模块变更由中央 CORE 下发。支持随节点凭据分发私有 CA 的公有证书。
+- Ordinary nodes accept module changes from their central CORE. Node credentials can include a private CA’s public certificate.
+- 支持在 RCU 启动时校验一次性许可的新模块包。
+- New module packages can verify a one-time launch grant from RCU.
 
 ## v0.1.0
 

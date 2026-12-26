@@ -33,6 +33,7 @@ type NodeConfig struct {
 	Name  string `json:"name"`
 	Core  string `json:"core"`
 	Token string `json:"token"`
+	CA    string `json:"ca,omitempty"`
 }
 
 func validNode(name string) bool { return rcu.ValidID(name) && name != "local" }
@@ -55,8 +56,11 @@ func tokenDigest(token string) string {
 	return hex.EncodeToString(digest[:])
 }
 
-func Enroll(home, name, address string) (NodeConfig, error) {
-	cfg := NodeConfig{Name: name, Token: rcu.RandomHex(32)}
+func Enroll(home, name, address, ca string) (NodeConfig, error) {
+	cfg := NodeConfig{Name: name, Token: rcu.RandomHex(32), CA: ca}
+	if _, err := cfg.trust(); err != nil {
+		return cfg, err
+	}
 	if !validNode(name) {
 		return cfg, errors.New("invalid node name")
 	}
@@ -120,7 +124,7 @@ func ReadNodeConfig(path string) (*NodeConfig, error) {
 	}
 	defer f.Close()
 	var cfg NodeConfig
-	if err := decodeNodeJSON(f, 4096, &cfg); err != nil {
+	if err := decodeNodeJSON(f, 128<<10, &cfg); err != nil {
 		return nil, errors.New("invalid node configuration")
 	}
 	address, err := nodeURL(cfg.Core)
@@ -129,6 +133,9 @@ func ReadNodeConfig(path string) (*NodeConfig, error) {
 		return nil, errors.New("invalid node configuration")
 	}
 	cfg.Core = address
+	if _, err := cfg.trust(); err != nil {
+		return nil, err
+	}
 	return &cfg, nil
 }
 

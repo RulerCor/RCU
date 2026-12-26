@@ -86,6 +86,7 @@ function explain(message) {
     ['dependency cycle', '实例之间形成了循环依赖。'],
     ['preflight failed on', '主机预检失败，没有执行变更。'],
     ['unregistered host', '该主机尚未登记。请在 CORE 上登记普通节点或 SSH 主机。'],
+    ['manage node modules from the central RCU CORE', '请从中央 RCU CORE 修改这个节点上的模块。'],
     ['RCU node is offline', '节点当前离线。请检查节点服务和到 CORE 的 HTTPS 连接。'],
     ['RCU node listener is disabled', 'CORE 尚未开启节点连接入口。'],
     ['RCU node result unknown', '未收到节点回执。请先刷新目标状态，再决定是否重试。'],
@@ -125,6 +126,7 @@ function progress() {
   const el = $('#progress'),
     p = S.data?.progress
   const lock = S.busy || S.blocked || !!p
+  const nodeLocal = S.data?.mode === 'node' && !S.target
   document.body.classList.toggle('pending', lock)
   for (const b of document.querySelectorAll('[data-act]')) {
     if (
@@ -153,7 +155,8 @@ function progress() {
       ].includes(b.dataset.act)
     ) {
       if (!b.hasAttribute('data-locked')) b.dataset.locked = String(b.disabled)
-      b.disabled = lock || b.dataset.locked === 'true'
+      const diagnostics = ['verify', 'folder', 'export', 'review'].includes(b.dataset.act)
+      b.disabled = lock || (nodeLocal && !diagnostics) || b.dataset.locked === 'true'
     }
   }
   const node = $('#host')

@@ -398,6 +398,7 @@ export function deployHTML() {
   return `<input type="file" id="import" accept=".json,application/json" hidden>
  <div class="deploy-grid">
  <section class="sheet"><div class="sheet-head"><h2>${t('选择模块', 'Choose modules')}</h2><span>${esc(platform())}</span></div>
+ ${v.mode === 'node' && !S.target ? `<p role="status">${t('从中央 RCU CORE 安装和调整这个节点的模块。', 'Install and manage modules for this node from the central RCU CORE.')}</p>` : ''}
  <p>${t('批量安装后，逐个配置和启动实例。已安装的实例保持原状。', 'Install modules together, then configure and start each instance. Existing instances stay unchanged.')}</p>
  ${others.length ? `<h3 class="local-host">${icon('pc')}${v.mode === 'core' ? t('CORE 本机', 'CORE host') : t('本机', 'Local')}</h3>` : ''}
  ${batchRows(available, S.selected)}

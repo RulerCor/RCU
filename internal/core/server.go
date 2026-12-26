@@ -112,6 +112,13 @@ func (s *server) nodeStates(names []string) map[string]bool {
 }
 
 func (s *server) dispatch(ctx context.Context, q rcu.Request, owner bool) rcu.Result {
+	if s.mode == "node" {
+		switch q.Action {
+		case "status", "verify", "export", "plan", "ticket", "down", "folder", "reload":
+		default:
+			return rcu.Result{Error: "manage node modules from the central RCU CORE"}
+		}
+	}
 	if q.Plan != nil && q.Plan.Hosts != nil {
 		if !s.batch.TryLock() {
 			return rcu.Result{Error: "another multi-host plan is in progress"}
@@ -286,7 +293,12 @@ func Serve(parent context.Context, home, packages string, offline bool, port int
 		go func() { done <- nodeServer.Serve(nodeListener) }()
 	}
 	if opts.Client != nil {
-		client := nodeClient{config: *opts.Client, http: nodeHTTP, execute: m.Execute}
+		httpClient, err := opts.Client.client()
+		if err != nil {
+			return err
+		}
+		defer httpClient.CloseIdleConnections()
+		client := nodeClient{config: *opts.Client, http: httpClient, execute: m.Execute}
 		agentDone = make(chan struct{})
 		go func() {
 			defer close(agentDone)

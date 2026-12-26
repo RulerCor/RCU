@@ -109,9 +109,9 @@ Bundles contain the selected releases, full descriptors of the corresponding pro
 
 ## Central CORE and ordinary nodes
 
-Build RCU from source to use node mode. The v0.1.0 release supports SSH management as described below.
+Node mode requires RCU v0.2.0 or later.
 
-Run CORE on one server and the RCU node on each additional server. The same executable provides both roles. Nodes connect outbound to a dedicated HTTPS listener. The console remains on loopback. Use a server certificate trusted by every node, and restart CORE after replacing its certificate files.
+Run CORE on one server and the RCU node on each additional server. The same executable provides both roles. Nodes connect outbound to a dedicated HTTPS listener. The console remains on loopback. Use a server certificate trusted by every node, and restart CORE after replacing its certificate files. With an internal CA, add `--node-ca /path/ca.pem` when enrolling a node to include the public CA certificate in its credential file.
 
 On the central server, run CORE and enroll each node under the same account and RCU home:
 
@@ -129,6 +129,8 @@ rcu serve --node-config /path/edge-one.json
 ```
 
 Use the same RCU home to retain existing RCU-managed modules. Stop the previous RCU process before starting the new one. For persistent operation, use the systemd unit below with the appropriate startup arguments. From an administration computer, forward the local console with `ssh -L 17880:127.0.0.1:17880 user@rcu.example.com`. Run `rcu link` on the CORE server and open its one-use link on the administration computer.
+
+Ordinary nodes accept module changes from the central CORE. Local access provides status, plan previews, file verification, and access to instance directories.
 
 On CORE, `rcu status` shows node availability, and `rcu --host edge-one status` shows the target catalog and instances. Run `rcu unenroll edge-one` to revoke the credential. Running modules continue under their local manager.
 

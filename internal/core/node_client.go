@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -46,9 +47,29 @@ func listenNodes(address, certFile, keyFile string) (net.Listener, error) {
 	})
 }
 
-var nodeHTTP = &http.Client{
-	Timeout:       10 * time.Second,
-	CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+func (cfg NodeConfig) trust() (*x509.CertPool, error) {
+	if cfg.CA == "" {
+		return nil, nil
+	}
+	roots := x509.NewCertPool()
+	if len(cfg.CA) > 96<<10 || !roots.AppendCertsFromPEM([]byte(cfg.CA)) {
+		return nil, errors.New("invalid node CA certificate bundle")
+	}
+	return roots, nil
+}
+
+func (cfg NodeConfig) client() (*http.Client, error) {
+	roots, err := cfg.trust()
+	if err != nil {
+		return nil, err
+	}
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.TLSClientConfig = &tls.Config{MinVersion: tls.VersionTLS12, RootCAs: roots}
+	return &http.Client{
+		Transport:     transport,
+		Timeout:       10 * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}, nil
 }
 
 type nodeClient struct {

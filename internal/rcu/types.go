@@ -17,7 +17,7 @@ import (
 	"time"
 )
 
-const Version = "0.1.0"
+const Version = "0.2.0"
 const Protocol = "rcu/v1"
 const maxInstances = 64
 const maxBody = 1024 * 1024

@@ -131,6 +131,16 @@ func startChild(ctx context.Context, home string, i Installation) (*child, error
 		return nil, ctx.Err()
 	}
 	cmd := makeCmd(nil, home, i, l.args...)
+	releaseLaunch, err := authorizeLaunch(cmd, i.Release.Driver)
+	if err != nil {
+		return nil, err
+	}
+	success := false
+	defer func() {
+		if !success {
+			releaseLaunch()
+		}
+	}()
 	p := &child{started: time.Now(), done: make(chan struct{})}
 	started := make(chan error, 1)
 	go func() {
@@ -153,7 +163,6 @@ func startChild(ctx context.Context, home string, i Installation) (*child, error
 	if e := <-started; e != nil {
 		return nil, e
 	}
-	success := false
 	defer func() {
 		if !success {
 			stopChild(home, i, p)
