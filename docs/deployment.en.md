@@ -167,6 +167,17 @@ rcu hosts remove edge-one
 
 Local CORE forwards management requests over OpenSSH to registered aliases. The console's host selector shares this list. OpenSSH uses the user configuration by default. To use a dedicated configuration, place `ssh_config` in the RCU home. Host key verification is mandatory. Agent and port forwarding are disabled. The target retrieves its own packages. Register descriptors, launch installers, open desktop windows or folders, read raw logs and start or stop CORE directly on the target. Removing an alias only removes the management entry.
 
+### Publish a shared organization code
+
+RCFRP and RCRemote members can join through one RCU code. As the CORE service user, prepare a private JSON file with three fields. Set `origin` to the stable public HTTPS origin of CORE. Set `rcfrp` to the full JSON object from a public `.rcorg` invitation and `rcremote` to a native `RCR-ORG-` join code. Forward `/rcu/organization/v1/*` and `/rcu/node/v1/*` to the same RCU HTTPS listener with their Authorization headers.
+
+```sh
+rcu organization set organization-input.json
+rcu organization code
+```
+
+Share the resulting `RCU-ORG1-` code privately. Members enter it in either product and complete the usual GitHub sign-in and organization authorization. Updating the invitations with `set` preserves the code when the origin stays the same. Run `rcu organization rotate` to replace the code immediately. Manage product invitations and account sessions in the respective products. Include `organization.json` from the RCU home in private backups to preserve the code.
+
 ### Deploy to several hosts
 
 Under **CORE host → Deploy** (or **Local → Deploy** in standalone mode), click **Select roles** next to an enrolled node or registered SSH alias. CORE reads the target catalog and excludes installed modules. Select roles for the local computer and remote hosts, then click **Review plan**. This installs disabled instances. Use **Reload roles** to refresh a target after its configuration changes.

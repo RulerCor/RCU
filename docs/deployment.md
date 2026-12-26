@@ -139,6 +139,27 @@ rcu serve --node-listen 0.0.0.0:17881 --tls-cert /path/fullchain.pem --tls-key /
 
 管理电脑可用 `ssh -L 17880:127.0.0.1:17880 user@rcu.example.com` 转发管理台。在中央服务器执行 `rcu link`，用管理电脑打开输出的一次性地址。
 
+### 发布组织码
+
+RCU 组织码用于成员接入 RCFRP 和 RCRemote。在 CORE 上，以运行 RCU 的账号准备一个权限受限的 JSON 文件，并填写稳定的公共 HTTPS 地址。
+
+```json
+{
+  "origin": "https://rcu.example.org",
+  "rcfrp": {"Schema": 1, "Name": "Studio", "Nodes": []},
+  "rcremote": "RCR-ORG-..."
+}
+```
+
+`rcfrp` 使用公开 `.rcorg` 的完整内容，`rcremote` 使用组织管理员签发的原生接入码。将 `/rcu/organization/v1/*` 与 `/rcu/node/v1/*` 转发给同一个 RCU HTTPS 监听器，保留 Authorization 请求头。
+
+```sh
+rcu organization set organization-input.json
+rcu organization code
+```
+
+把生成的 `RCU-ORG1-` 组织码私下发给成员。成员在两款客户端内填入同一码，并按产品提示完成 GitHub 登录和组织授权。保持 HTTPS 地址不变时，可以重新执行 `set` 更新邀请，已有组织码继续有效。`rcu organization rotate` 会立即撤销旧码。产品邀请和账号会话由各产品的管理员管理。备份 RCU 工作目录中的 `organization.json` 可以保留组织码。
+
 ### 接入普通节点
 
 在中央服务器使用运行 CORE 的用户和数据目录，为每台节点签发一份独立凭据。

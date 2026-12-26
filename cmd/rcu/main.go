@@ -36,6 +36,8 @@ rcu role [core|node]          Show or change this server's role live
 rcu enroll NODE HTTPS-ORIGIN [--node-ca FILE]
                               Print a new node credential JSON on the central host
 rcu unenroll NODE              Revoke an ordinary node on the central host
+rcu organization set FILE      Set the RCFRP and RCRemote invitations (- for stdin)
+rcu organization code|rotate   Print the current or a replacement shared organization code
 rcu open | link | down        Browser, one-use sign-in link or graceful shutdown
 rcu catalog | status          Available modules or managed instances
 rcu install MODULE [--as ID] [key=value ...]
@@ -183,6 +185,8 @@ func run(args []string) error {
 		return core.Bridge(o.home, os.Stdin, os.Stdout)
 	case "role":
 		return serverRole(ctx, o, rest)
+	case "organization":
+		return organization(o.home, rest)
 	case "enroll":
 		if len(rest) != 2 {
 			return errors.New("usage: rcu enroll NODE HTTPS-ORIGIN")
@@ -448,6 +452,25 @@ func readConfig(path string) ([]byte, error) {
 		f = file
 	}
 	return io.ReadAll(io.LimitReader(f, (1<<20)+1))
+}
+
+func organization(home string, args []string) error {
+	if len(args) == 2 && args[0] == "set" {
+		raw, err := readConfig(args[1])
+		if err != nil {
+			return err
+		}
+		return core.SetOrganization(home, raw)
+	}
+	if len(args) == 1 && (args[0] == "code" || args[0] == "rotate") {
+		code, err := core.OrganizationCode(home, args[0] == "rotate")
+		if err != nil {
+			return err
+		}
+		fmt.Println(code)
+		return nil
+	}
+	return errors.New("usage: rcu organization set FILE | code | rotate")
 }
 func readPlan(name string) (*rcu.Plan, error) {
 	b, e := readConfig(name)

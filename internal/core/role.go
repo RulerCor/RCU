@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -83,7 +84,13 @@ func newNodeIngress(home, address string) (*nodeIngress, error) {
 	ingress := &nodeIngress{address: address, listener: listener}
 	ingress.service = &nodeService{home: home, contacts: make(map[string]*nodeContact)}
 	ingress.http = &http.Server{
-		Handler: ingress.service, ReadHeaderTimeout: 4 * time.Second, ReadTimeout: 12 * time.Second,
+		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if strings.HasPrefix(r.URL.Path, organizationPath) {
+				serveOrganization(home, w, r)
+				return
+			}
+			ingress.service.ServeHTTP(w, r)
+		}), ReadHeaderTimeout: 4 * time.Second, ReadTimeout: 12 * time.Second,
 		WriteTimeout: 12 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8 << 10,
 	}
 	return ingress, nil
