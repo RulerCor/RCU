@@ -4,6 +4,8 @@
 
 RCU CORE 集中部署 [RCFRP](https://github.com/RulerCor/RCFRP)、[RCPROXY](https://github.com/RulerCor/RCPROXY) 和 [RCRemote](https://github.com/Computerization/RCRemote)。在一台服务器运行 CORE，其余服务器运行 RCU 节点并主动通过 HTTPS 连接。CORE 所在机器和普通节点都可以运行目录中适合本机平台的服务。通过一份部署方案，可以给每台机器分配不同角色、版本、配置和启用状态。三个项目的新服务端模块均由 RCU CORE 启动。RCFRP 发布客户端和 RCRemote 桌面客户端按各自的客户端流程运行。
 
+组织管理员可以从 RCU CORE 签发一个组织码，成员可在 RCFRP 和 RCRemote 中使用同一码接入并完成各自的授权。[发布组织码](docs/deployment.md#发布组织码)
+
 - **按需装卸。** CORE 只获取所选平台和角色需要的文件。模块独立运行，调整一个实例时只重启受影响的进程。
 - **即时切换职务。** 每台 RCU 使用同一个服务程序。打开本机管理台的「职务」，选择 CORE 或普通节点并应用，已运行的模块会继续运行。
 - **保留实例数据。** 每个实例单独保存配置、密钥和业务数据。卸载会移除托管程序，保留数据目录。可回滚到上一次部署的版本和运行配置。
