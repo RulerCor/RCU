@@ -1,6 +1,7 @@
 package core
 
 import (
+	"bytes"
 	"context"
 	"crypto/subtle"
 	"encoding/json"
@@ -28,6 +29,12 @@ type server struct {
 	mu                 sync.Mutex
 	tickets, sessions  map[string]time.Time
 	batch              sync.Mutex
+	roleMu             sync.RWMutex
+	ctx                context.Context
+	role               RoleSettings
+	ingress            *nodeIngress
+	stopAgent          context.CancelFunc
+	agents             sync.WaitGroup
 	nodes              *nodeService
 	mode               string
 }
@@ -112,6 +119,12 @@ func (s *server) nodeStates(names []string) map[string]bool {
 }
 
 func (s *server) dispatch(ctx context.Context, q rcu.Request, owner bool) rcu.Result {
+	s.roleMu.RLock()
+	defer s.roleMu.RUnlock()
+	return s.dispatchCurrent(ctx, q, owner)
+}
+
+func (s *server) dispatchCurrent(ctx context.Context, q rcu.Request, owner bool) rcu.Result {
 	if s.mode == "node" {
 		switch q.Action {
 		case "status", "verify", "export", "plan", "ticket", "down", "folder", "reload":
@@ -129,7 +142,7 @@ func (s *server) dispatch(ctx context.Context, q rcu.Request, owner bool) rcu.Re
 			return rcu.Result{Error: err.Error()}
 		}
 		return runHosts(ctx, q, names, func(one rcu.Request) rcu.Result {
-			return s.dispatch(ctx, one, owner)
+			return s.dispatchCurrent(ctx, one, owner)
 		})
 	}
 	if q.Target != "" {
@@ -194,7 +207,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "local host only", 403)
 		return
 	}
-	if r.URL.Path != "/api" && r.URL.Path != "/auth" {
+	if r.URL.Path != "/api" && r.URL.Path != "/auth" && r.URL.Path != "/role" {
 		web.Serve(w, r)
 		return
 	}
@@ -232,6 +245,15 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "login required", 401)
 		return
 	}
+	if r.URL.Path == "/role" {
+		var q RoleSettings
+		if err := decodeNodeJSON(bytes.NewReader(raw), 256<<10, &q); err != nil {
+			http.Error(w, "invalid role settings", 400)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(s.changeRole(q))
+		return
+	}
 	q, e := rcu.DecodeRequest(raw)
 	if e != nil {
 		http.Error(w, "invalid request", 400)
@@ -241,42 +263,34 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func Serve(parent context.Context, home, packages string, offline bool, port int, open bool, opts NodeOptions) error {
-	if err := opts.Validate(); err != nil {
-		return err
-	}
 	m, e := rcu.New(home, packages, offline)
 	if e != nil {
 		return e
 	}
-	var agentDone chan struct{}
-	defer func() {
-		m.Close()
-		if agentDone != nil {
-			<-agentDone
-		}
-	}()
 	ln, e := net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", port))
 	if e != nil {
+		m.Close()
 		return e
 	}
 	defer ln.Close()
 	ctx, cancel := context.WithCancel(parent)
-	defer cancel()
-	s := &server{home: home, host: ln.Addr().String(), manager: m, cancel: cancel, secret: rcu.RandomHex(32), sessions: map[string]time.Time{}, tickets: map[string]time.Time{}}
-	var nodeListener net.Listener
-	var nodeServer *http.Server
-	if opts.Listen != "" {
-		s.nodes = &nodeService{home: home, contacts: make(map[string]*nodeContact)}
-		nodeListener, nodeServer, e = s.nodes.listen(opts.Listen, opts.Cert, opts.Key)
-		if e != nil {
-			return e
+	s := &server{home: home, host: ln.Addr().String(), manager: m, ctx: ctx, cancel: cancel, secret: rcu.RandomHex(32), sessions: map[string]time.Time{}, tickets: map[string]time.Time{}}
+	defer func() {
+		cancel()
+		m.Close()
+		s.roleMu.Lock()
+		if s.ingress != nil {
+			s.ingress.close()
 		}
-		defer nodeListener.Close()
-		defer nodeServer.Close()
-		s.mode = "core"
+		s.roleMu.Unlock()
+		s.agents.Wait()
+	}()
+	role, e := readRole(home, opts)
+	if e != nil {
+		return e
 	}
-	if opts.Client != nil {
-		s.mode = "node"
+	if e := s.applyRole(role, false); e != nil {
+		return e
 	}
 	srv := http.Server{Handler: s, BaseContext: func(net.Listener) context.Context { return ctx }, ReadHeaderTimeout: 4 * time.Second, ReadTimeout: 12 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16 << 10}
 	defer srv.Close()
@@ -287,27 +301,11 @@ func Serve(parent context.Context, home, packages string, offline bool, port int
 	}
 
 	m.Run()
-	done := make(chan error, 2)
+	done := make(chan error, 1)
 	go func() { done <- srv.Serve(ln) }()
-	if nodeServer != nil {
-		go func() { done <- nodeServer.Serve(nodeListener) }()
-	}
-	if opts.Client != nil {
-		httpClient, err := opts.Client.client()
-		if err != nil {
-			return err
-		}
-		defer httpClient.CloseIdleConnections()
-		client := nodeClient{config: *opts.Client, http: httpClient, execute: m.Execute}
-		agentDone = make(chan struct{})
-		go func() {
-			defer close(agentDone)
-			client.run(ctx)
-		}()
-	}
 	product := "RCU CORE"
-	if opts.Client != nil {
-		product = "RCU node " + opts.Client.Name
+	if role.Mode == "node" {
+		product = "RCU node " + role.Node.Name
 	}
 	fmt.Println(product, rcu.Version, c.Address, "· rcu open")
 	if open {

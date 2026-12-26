@@ -31,6 +31,8 @@ rcu serve [--browser]         Run in the foreground
 rcu serve --node-listen ADDRESS --tls-cert FILE --tls-key FILE
                               Run the central CORE with an HTTPS node endpoint
 rcu serve --node-config FILE   Run an ordinary node connected to CORE
+rcu role [core|node]          Show or change this server's role live
+                              Supply the same role flags on first configuration
 rcu enroll NODE HTTPS-ORIGIN [--node-ca FILE]
                               Print a new node credential JSON on the central host
 rcu unenroll NODE              Revoke an ordinary node on the central host
@@ -65,7 +67,7 @@ type options struct {
 	json, offline, browser                             bool
 	port                                               int
 	args                                               []string
-	nodeConfig, nodeCA                                 string
+	nodeCA                                             string
 	nodes                                              core.NodeOptions
 }
 
@@ -87,7 +89,7 @@ func parse(args []string) (options, error) {
 	fs.StringVar(&o.nodes.Listen, "node-listen", "", "")
 	fs.StringVar(&o.nodes.Cert, "tls-cert", "", "")
 	fs.StringVar(&o.nodes.Key, "tls-key", "", "")
-	fs.StringVar(&o.nodeConfig, "node-config", "", "")
+	fs.StringVar(&o.nodes.Config, "node-config", "", "")
 	fs.StringVar(&o.nodeCA, "node-ca", "", "")
 	flags := []string{}
 	for n := 0; n < len(args); n++ {
@@ -149,32 +151,23 @@ func run(args []string) error {
 		o.browser = true
 	}
 	action, rest := o.args[0], o.args[1:]
-	if o.host != "" && slices.Contains([]string{"up", "serve", "down", "open", "link", "register", "unregister", "bridge", "logs", "hosts", "folder", "setup", "show", "desktop", "system-apps", "bundle", "validate", "manifest", "scaffold", "reload", "enroll", "unenroll"}, action) {
+	if o.host != "" && slices.Contains([]string{"up", "serve", "role", "down", "open", "link", "register", "unregister", "bridge", "logs", "hosts", "folder", "setup", "show", "desktop", "system-apps", "bundle", "validate", "manifest", "scaffold", "reload", "enroll", "unenroll"}, action) {
 		return errors.New("use this command on the local host")
 	}
 	if o.nodeCA != "" && action != "enroll" {
 		return errors.New("--node-ca requires rcu enroll")
 	}
-	if o.nodeConfig != "" || o.nodes.Listen != "" || o.nodes.Cert != "" || o.nodes.Key != "" {
-		if action != "serve" && action != "up" {
-			return errors.New("node startup options require rcu serve or rcu up")
+	if o.nodes != (core.NodeOptions{}) {
+		if action != "serve" && action != "up" && action != "role" {
+			return errors.New("role options require rcu serve, rcu up or rcu role")
 		}
-		for _, path := range []*string{&o.nodeConfig, &o.nodes.Cert, &o.nodes.Key} {
+		for _, path := range []*string{&o.nodes.Config, &o.nodes.Cert, &o.nodes.Key} {
 			if *path != "" {
 				*path, e = filepath.Abs(*path)
 				if e != nil {
 					return e
 				}
 			}
-		}
-		if o.nodeConfig != "" {
-			o.nodes.Client, e = core.ReadNodeConfig(o.nodeConfig)
-			if e != nil {
-				return e
-			}
-		}
-		if e := o.nodes.Validate(); e != nil {
-			return e
 		}
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -188,6 +181,8 @@ func run(args []string) error {
 		return nil
 	case "bridge":
 		return core.Bridge(o.home, os.Stdin, os.Stdout)
+	case "role":
+		return serverRole(ctx, o, rest)
 	case "enroll":
 		if len(rest) != 2 {
 			return errors.New("usage: rcu enroll NODE HTTPS-ORIGIN")
@@ -463,10 +458,49 @@ func readPlan(name string) (*rcu.Plan, error) {
 	return &p, e
 }
 
+func serverRole(ctx context.Context, o options, args []string) error {
+	var q core.RoleSettings
+	hasEndpoint := o.nodes.Listen != "" || o.nodes.Cert != "" || o.nodes.Key != ""
+	switch {
+	case len(args) == 0 && o.nodes == (core.NodeOptions{}):
+	case len(args) == 1 && args[0] == "core" && o.nodes.Config == "":
+		q.Mode = "core"
+		if hasEndpoint {
+			q.Core = &core.CoreEndpoint{Listen: o.nodes.Listen, Cert: o.nodes.Cert, Key: o.nodes.Key}
+		}
+	case len(args) == 1 && args[0] == "node" && !hasEndpoint:
+		q.Mode = "node"
+		if o.nodes.Config != "" {
+			var err error
+			q.Node, err = core.ReadNodeConfig(o.nodes.Config)
+			if err != nil {
+				return err
+			}
+		}
+	default:
+		return errors.New("usage: rcu role [core|node]")
+	}
+	v, err := core.Role(ctx, o.home, q)
+	if err != nil {
+		return err
+	}
+	if o.json {
+		return printJSON(v)
+	}
+	if v.Mode == "node" {
+		fmt.Println("RCU node", v.Name, v.CoreURL)
+	} else if v.Core != nil && v.Core.Listen != "" {
+		fmt.Println("RCU CORE", v.Core.Listen)
+	} else {
+		fmt.Println("RCU CORE")
+	}
+	return nil
+}
+
 func startCore(ctx context.Context, o options) error {
 	if status, e := core.Call(ctx, o.home, rcu.Request{Action: "status"}); e == nil && status.Status != nil {
-		if o.nodes.Listen != "" || o.nodes.Client != nil {
-			return errors.New("RCU already running, restart it to change node startup options")
+		if o.nodes != (core.NodeOptions{}) {
+			return errors.New("RCU already running, use rcu role to change its role")
 		}
 		if o.offline && !status.Status.Offline {
 			return errors.New("existing CORE is online, restart it with --offline")
@@ -488,11 +522,11 @@ func startCore(ctx context.Context, o options) error {
 		return e
 	}
 	args := []string{"serve", "--home", o.home, "--port", strconv.Itoa(o.port)}
-	if o.nodes.Listen != "" {
+	if o.nodes.Listen != "" || o.nodes.Cert != "" || o.nodes.Key != "" {
 		args = append(args, "--node-listen", o.nodes.Listen, "--tls-cert", o.nodes.Cert, "--tls-key", o.nodes.Key)
 	}
-	if o.nodeConfig != "" {
-		args = append(args, "--node-config", o.nodeConfig)
+	if o.nodes.Config != "" {
+		args = append(args, "--node-config", o.nodes.Config)
 	}
 	if o.offline {
 		args = append(args, "--offline")

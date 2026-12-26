@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"io"
 	"log"
-	"net"
 	"net/http"
 	"slices"
 	"sync"
@@ -18,34 +17,6 @@ import (
 
 	"github.com/RulerCor/RCU/internal/rcu"
 )
-
-type NodeOptions struct {
-	Listen string
-	Cert   string
-	Key    string
-	Client *NodeConfig
-}
-
-func (o NodeOptions) Validate() error {
-	if o.Listen == "" && (o.Cert != "" || o.Key != "") ||
-		o.Listen != "" && (o.Cert == "" || o.Key == "") {
-		return errors.New("set --node-listen, --tls-cert and --tls-key together")
-	}
-	if o.Listen != "" && o.Client != nil {
-		return errors.New("choose the RCU CORE listener or an ordinary node configuration")
-	}
-	return nil
-}
-
-func listenNodes(address, certFile, keyFile string) (net.Listener, error) {
-	cert, err := tls.LoadX509KeyPair(certFile, keyFile)
-	if err != nil {
-		return nil, err
-	}
-	return tls.Listen("tcp", address, &tls.Config{
-		MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{cert},
-	})
-}
 
 func (cfg NodeConfig) trust() (*x509.CertPool, error) {
 	if cfg.CA == "" {

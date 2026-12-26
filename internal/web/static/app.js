@@ -152,10 +152,11 @@ function progress() {
         'system-apps',
         'loadHost',
         'desktop',
+        'serverRole',
       ].includes(b.dataset.act)
     ) {
       if (!b.hasAttribute('data-locked')) b.dataset.locked = String(b.disabled)
-      const diagnostics = ['verify', 'folder', 'export', 'review'].includes(b.dataset.act)
+      const diagnostics = ['verify', 'folder', 'export', 'review', 'serverRole'].includes(b.dataset.act)
       b.disabled = lock || (nodeLocal && !diagnostics) || b.dataset.locked === 'true'
     }
   }
@@ -387,6 +388,100 @@ function confirmAction(title, copy, label, detail = '', danger = false) {
     modal.showModal()
   })
 }
+async function serverRole() {
+  const get = (data) => json('/role', data, { Authorization: 'Bearer ' + token })
+  const view = await get({})
+  if (view.error) throw Error(view.error)
+  if (S.target || modal.open) return
+  const name = (mode) => mode === 'node' ? t('普通节点', 'Node') : 'CORE'
+  const endpoint = view.core || {}
+  const field = (key, label, hint) =>
+    `<label class="field"><span>${label}</span><input name="${key}" value="${esc(endpoint[key] || '')}" placeholder="${esc(hint)}" autocomplete="off"></label>`
+  modal.innerHTML = `
+    <div class="dialog-top"><h2 id="dialog-title">${t('本机职务', 'Local server role')}</h2>${glyph('dismissModal', t('关闭', 'Close'), 'close')}</div>
+    <form id="server-role">
+      <div class="dialog-main role-fields">
+        <label class="field"><span>${t('职务', 'Role')}</span><select name="mode">
+          ${['core', 'node'].map((mode) => `<option value="${mode}" ${view.mode === mode ? 'selected' : ''}>${name(mode)}</option>`).join('')}
+        </select></label>
+        <div class="role-fields" data-role="core" hidden>
+          <p>${t('接入其他节点时填写 HTTPS 监听和证书。三个字段均留空时，只使用本机管理。', 'Set a listener and TLS files to accept nodes over HTTPS. Leave all three blank for local operation.')}</p>
+          ${field('listen', t('HTTPS 监听地址', 'HTTPS listen address'), '0.0.0.0:17881')}
+          ${field('cert', t('证书路径', 'TLS certificate path'), '')}
+          ${field('key', t('私钥路径', 'TLS key path'), '')}
+        </div>
+        <div class="role-fields" data-role="node" hidden>
+          <p>${view.name
+            ? esc(t('已保存 ' + view.name + ' · ' + view.coreURL, 'Saved ' + view.name + ' · ' + view.coreURL))
+            : t('导入由目标 CORE 签发的登记文件。', 'Choose an enrollment file issued by the destination CORE.')}</p>
+          <label class="field"><span>${view.name ? t('更换登记文件（可选）', 'Replace enrollment file (optional)') : t('登记文件', 'Enrollment file')}</span><input name="enrollment" type="file" accept=".json,application/json"></label>
+          ${view.mode === 'core' ? `<p>${t('切换后，原来连接到本机的节点会失去中央管理连接。', 'Nodes connected to this CORE will lose their management connection.')}</p>` : ''}
+        </div>
+        <p class="role-error" role="alert" hidden></p>
+      </div>
+      <div class="dialog-bar">${btn('dismissModal', t('取消', 'Cancel'), '', 'outline')}<button type="submit" class="primary"><span>${t('应用职务', 'Apply role')}</span></button></div>
+    </form>`
+  const form = $('#server-role')
+  const mode = form.elements.mode
+  const enrollment = form.elements.enrollment
+  const feedback = $('.role-error')
+  let saving = false
+  function showMode() {
+    for (const panel of form.querySelectorAll('[data-role]')) panel.hidden = panel.dataset.role !== mode.value
+    enrollment.required = mode.value === 'node' && !view.name
+    feedback.hidden = true
+  }
+  showMode()
+  mode.addEventListener('change', showMode)
+  function preventClose(e) {
+    if (saving) e.preventDefault()
+  }
+  modal.addEventListener('cancel', preventClose)
+  modal.addEventListener('close', () => {
+    modal.removeEventListener('cancel', preventClose)
+    enrollment.value = ''
+  }, { once: true })
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault()
+    if (saving) return
+    saving = true
+    const fields = [...modal.querySelectorAll('button, input, select')]
+    for (const field of fields) field.disabled = true
+    modal.setAttribute('aria-busy', 'true')
+    feedback.hidden = true
+    try {
+      const change = { mode: mode.value }
+      if (change.mode === 'core') {
+        change.core = {}
+        for (const key of ['listen', 'cert', 'key']) change.core[key] = form.elements[key].value.trim()
+      } else if (enrollment.files[0]) {
+        const file = enrollment.files[0]
+        if (file.size > 128 * 1024) throw Error(t('登记文件不能超过 128 KB。', 'Enrollment files cannot exceed 128 KB.'))
+        change.node = JSON.parse(await file.text())
+        if (!change.node?.name || !change.node?.core || !change.node?.token) {
+          throw Error(t('请选择有效的节点登记文件。', 'Choose a valid node enrollment file.'))
+        }
+      }
+      const result = await get(change)
+      if (result.error) throw Error(result.error)
+      modal.close()
+      S.targets.clear()
+      S.selected.clear()
+      S.plan = S.preview = null
+      await poll(true)
+      toast(t('本机职务已设为 ', 'Local role set to ') + name(result.mode))
+    } catch (err) {
+      feedback.textContent = explain(err.message)
+      feedback.hidden = false
+    } finally {
+      saving = false
+      modal.removeAttribute('aria-busy')
+      for (const field of fields) field.disabled = false
+    }
+  })
+  modal.showModal()
+  mode.focus()
+}
 function formData() {
   const f = form()
   if (!f) return null
@@ -565,6 +660,10 @@ async function action(b) {
   if (a === 'retry') {
     attempt = 0
     await poll(true)
+    return
+  }
+  if (a === 'serverRole') {
+    if (!S.busy && !S.blocked) await serverRole()
     return
   }
   if (a === 'dismiss') {

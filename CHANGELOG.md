@@ -1,5 +1,10 @@
 # 更新记录 / Changelog
 
+## v0.2.2
+
+- 每台 RCU 服务可在本机管理台或 CLI 即时切换为 CORE 或普通节点。切换保留运行中的模块、实例数据和两种职务的配置。
+- Every RCU server can switch live between CORE and node using its local console or CLI. Running modules, instance data and both role configurations are retained.
+
 ## v0.2.1
 
 - 默认目录提供由 RCU 启动的 RCFRP v0.10.1、RCPROXY v0.2.0 和 RCRemote v1.9.8 服务端模块。

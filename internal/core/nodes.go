@@ -7,10 +7,8 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"mime"
-	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -127,6 +125,10 @@ func ReadNodeConfig(path string) (*NodeConfig, error) {
 	if err := decodeNodeJSON(f, 128<<10, &cfg); err != nil {
 		return nil, errors.New("invalid node configuration")
 	}
+	return cfg.validated()
+}
+
+func (cfg NodeConfig) validated() (*NodeConfig, error) {
 	address, err := nodeURL(cfg.Core)
 	key, keyErr := hex.DecodeString(cfg.Token)
 	if err != nil || keyErr != nil || !validNode(cfg.Name) || len(key) != 32 {
@@ -341,17 +343,4 @@ func (s *nodeService) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func (s *nodeService) authorized(name, digest string) bool {
 	key, err := os.ReadFile(nodeCredential(s.home, name))
 	return err == nil && subtle.ConstantTimeCompare(key, []byte(digest)) == 1
-}
-
-func (s *nodeService) listen(address, cert, key string) (net.Listener, *http.Server, error) {
-	ln, err := listenNodes(address, cert, key)
-	if err != nil {
-		return nil, nil, err
-	}
-	srv := &http.Server{
-		Handler: s, ReadHeaderTimeout: 4 * time.Second, ReadTimeout: 12 * time.Second,
-		WriteTimeout: 12 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8 << 10,
-	}
-	fmt.Println("RCU node endpoint", ln.Addr())
-	return ln, srv, nil
 }

@@ -172,6 +172,7 @@ export function header() {
   const hostLabel = (h) => !h ? local : v.nodes?.[h] === false ? h + ' · ' + t('离线', 'Offline') : h
   $('#utilities').innerHTML =
     `<label class="host">${icon('pc')}<select id="host" aria-label="${t('管理主机', 'Host')}">${hosts.map((h) => `<option value="${esc(h)}" ${S.target === h ? 'selected' : ''}>${esc(hostLabel(h))}</option>`).join('')}</select>${icon('down', 16)}</label>
+   ${S.target ? '' : btn('serverRole', t('职务', 'Role'), '', 'quiet')}
    <span class="divider"></span>${btn('lang', t('EN', '中文'), '', 'lang')}${glyph('theme', S.dark ? t('浅色模式', 'Light mode') : t('深色模式', 'Dark mode'), S.dark ? 'sun' : 'moon')}`
   $('#foot').innerHTML =
     `<span>${v.mode === 'node' ? t('RCU 节点', 'RCU node') : 'RCU CORE'} v${esc(v.version)}<i></i>${esc(platform())}</span>${link('https://github.com/RulerCor/RCU', icon('github') + ' GitHub')}`

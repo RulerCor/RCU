@@ -5,6 +5,7 @@
 RCU CORE manages [RCFRP](https://github.com/RulerCor/RCFRP), [RCPROXY](https://github.com/RulerCor/RCPROXY) and [RCRemote](https://github.com/Computerization/RCRemote) from one console. Run CORE on one server and connect ordinary RCU nodes on other servers over HTTPS. One plan can install, configure and start the roles available on the CORE host and on each node. New server modules for all three projects start through RCU CORE. The RCFRP publisher and RCRemote desktop client follow their own client installation flows.
 
 - **Install what you need.** CORE retrieves the files for the selected roles and platform. Modules run in separate processes. Only affected instances restart when settings change.
+- **Switch server roles live.** Every server runs the same RCU service. Open **Role** in its local console and apply CORE or node mode while installed modules keep running.
 - **Keep your data.** Each instance has its own working directory. Removal retains configuration, keys and application data. Rollback restores the previous deployment's program versions and runtime settings.
 - **Repeat a deployment.** The console and CLI share `rcu/v1` plans. Import, preview and export plans, or prepare a bundle on a connected computer for offline use.
 - **Add new products.** Register a trusted local descriptor while CORE runs. Deployment plans cannot supply arbitrary commands.

@@ -22,7 +22,8 @@ func TestNodeWorker(t *testing.T) {
 	}
 }
 
-func TestDeployFromCoreToOrdinaryNodes(t *testing.T) {
+func nodeWorkerPackage(t *testing.T) (string, []byte) {
+	t.Helper()
 	packages := t.TempDir()
 	binary, err := os.Executable()
 	if err != nil {
@@ -47,6 +48,11 @@ func TestDeployFromCoreToOrdinaryNodes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return packages, manifest
+}
+
+func TestDeployFromCoreToOrdinaryNodes(t *testing.T) {
+	packages, manifest := nodeWorkerPackage(t)
 	newManager := func(home string) *rcu.Manager {
 		t.Helper()
 		if err := rcu.InitHome(home); err != nil {
@@ -132,7 +138,7 @@ func TestDeployFromCoreToOrdinaryNodes(t *testing.T) {
 	if len(managers["east"].Status().Instances) != 0 || managers["west"].Status().Instances[0].PID == 0 {
 		t.Fatal("removal did not isolate the selected node")
 	}
-	if err = Unenroll(central.home, "west"); err != nil {
+	if err := Unenroll(central.home, "west"); err != nil {
 		t.Fatal(err)
 	}
 	if v := central.dispatch(t.Context(), rcu.Request{Action: "status", Target: "west"}, true); v.Error == "" {

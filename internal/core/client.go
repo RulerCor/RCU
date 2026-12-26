@@ -46,36 +46,49 @@ var localHTTP = &http.Client{Transport: &http.Transport{DisableKeepAlives: true}
 
 func Call(ctx context.Context, home string, q rcu.Request) (rcu.Result, error) {
 	var v rcu.Result
-	c, e := readConnection(home)
-	if e != nil {
-		return v, e
-	}
-	raw, e := json.Marshal(q)
-	if e != nil {
-		return v, e
-	}
 	maxWait := 34 * time.Minute
 	if q.Action == "status" || q.Action == "ticket" || q.Action == "cancel" || q.Action == "down" {
 		maxWait = 20 * time.Second
 	}
+	err := localCall(ctx, home, "/api", q, &v, maxWait)
+	return v, err
+}
+
+func Role(ctx context.Context, home string, q RoleSettings) (RoleView, error) {
+	var v RoleView
+	err := localCall(ctx, home, "/role", q, &v, 20*time.Second)
+	if err == nil && v.Error != "" {
+		err = errors.New(v.Error)
+	}
+	return v, err
+}
+
+func localCall(ctx context.Context, home, path string, q, v any, maxWait time.Duration) error {
+	c, e := readConnection(home)
+	if e != nil {
+		return e
+	}
+	raw, e := json.Marshal(q)
+	if e != nil {
+		return e
+	}
 	ctx, cancel := context.WithTimeout(ctx, maxWait)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, "POST", c.Address+"/api", bytes.NewReader(raw))
+	req, err := http.NewRequestWithContext(ctx, "POST", c.Address+path, bytes.NewReader(raw))
 	if err != nil {
-		return v, err
+		return err
 	}
 	req.Header.Set("Authorization", "Bearer "+c.Token)
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := localHTTP.Do(req)
 	if err != nil {
-		return v, fmt.Errorf("cannot reach RCU, check rcu status: %w", err)
+		return fmt.Errorf("cannot reach RCU, check rcu status: %w", err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != 200 {
-		return v, fmt.Errorf("RCU returned HTTP %d", resp.StatusCode)
+		return fmt.Errorf("RCU returned HTTP %d", resp.StatusCode)
 	}
-	e = json.NewDecoder(io.LimitReader(resp.Body, 2<<20)).Decode(&v)
-	return v, e
+	return json.NewDecoder(io.LimitReader(resp.Body, 2<<20)).Decode(v)
 }
 func Link(home string) (string, error) {
 	c, e := readConnection(home)

@@ -1106,6 +1106,16 @@ dialog::backdrop {
 .dialog-main ul {
   margin-top: 12px;
 }
+.role-fields {
+  display: grid;
+  gap: 12px;
+}
+.role-fields [hidden] {
+  display: none;
+}
+.role-error {
+  font-weight: 600;
+}
 .dialog-bar {
   justify-content: flex-end;
 }

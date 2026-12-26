@@ -28,6 +28,7 @@
 | `cache/` | 按 SHA-256 缓存的发行包。离线修复和回滚会复用 |
 | `catalog/` | 本机注册和刷新得到的描述文件 |
 | `state.json` | 当前及前一次部署状态。请勿在运行时编辑 |
+| `role.json` | 通过管理台或 `rcu role` 保存的职务与配置，含节点登记凭据 |
 | `logs/` | CORE 后台日志 `core.log` 和实例输出。实例日志保留当前文件和上一个约 2 MiB 的文件 |
 | `connection.json` | 运行中的本地接口地址及凭据。请勿分享 |
 
@@ -115,9 +116,22 @@ rcu verify
 
 在一台服务器运行中央 CORE，其余服务器运行普通节点。同一个 RCU 可执行文件支持两种角色。节点主动连接 CORE，只有中央服务器需要开放节点管理端口。管理台继续绑定回环地址。
 
+### 切换本机职务
+
+从 v0.2.2 起，在目标服务器执行 `rcu open`，打开「职务」，选择 **CORE** 或 **普通节点**，再点击「应用职务」。首次开启 CORE 的节点入口时填写 HTTPS 监听地址、证书和私钥路径。首次加入其他 CORE 时导入该 CORE 签发的节点登记文件。两种职务的配置都会保存，下次切换可直接复用。
+
+```sh
+rcu role
+rcu role core --node-listen 0.0.0.0:17881 --tls-cert /path/fullchain.pem --tls-key /path/privkey.pem
+rcu role node --node-config /path/edge-one.json
+rcu role core
+```
+
+配置即时生效。运行中的模块和本地管理台连接会继续工作。保存过职务后，服务重启也会读取 `role.json`，旧启动参数只用于尚未保存职务的安装。CORE 改为普通节点时，原来连到这台机器的节点会失去管理连接。要让它们加入另一个 CORE，请在那里签发各自的登记文件，再在对应节点应用。
+
 ### 启动中央 CORE
 
-准备固定地址和与它匹配的 HTTPS 证书。所有节点必须信任证书的颁发机构。使用内部 CA 时，可在签发凭据时加 `--node-ca /path/ca.pem`，将公有 CA 证书写入节点凭据文件。更换证书后重启 RCU 载入新文件。
+准备固定地址和与它匹配的 HTTPS 证书。所有节点必须信任证书的颁发机构。使用内部 CA 时，可在签发凭据时加 `--node-ca /path/ca.pem`，将公有 CA 证书写入节点凭据文件。v0.2.2 起，更换证书文件后可以重新应用 CORE 职务以重新载入证书。
 
 ```sh
 rcu serve --node-listen 0.0.0.0:17881 --tls-cert /path/fullchain.pem --tls-key /path/privkey.pem

@@ -113,7 +113,20 @@ Bundles contain the selected releases, full descriptors of the corresponding pro
 
 Node mode requires RCU v0.2.0 or later.
 
-Run CORE on one server and the RCU node on each additional server. The same executable provides both roles. Nodes connect outbound to a dedicated HTTPS listener. The console remains on loopback. Use a server certificate trusted by every node, and restart CORE after replacing its certificate files. With an internal CA, add `--node-ca /path/ca.pem` when enrolling a node to include the public CA certificate in its credential file.
+Run CORE on one server and the RCU node on each additional server. The same executable provides both roles. Nodes connect outbound to a dedicated HTTPS listener. The console remains on loopback. Use a server certificate trusted by every node. With an internal CA, add `--node-ca /path/ca.pem` when enrolling a node to include the public CA certificate in its credential file. In v0.2.2 and later, apply the CORE role again to load replacement certificate files.
+
+### Switch the local server role
+
+Starting with v0.2.2, open the target server's local console with `rcu open`. Select **Role**, choose **CORE** or **Node**, and click **Apply role**. Configure the HTTPS listener and TLS file paths when accepting nodes for the first time. To join another CORE, import the enrollment JSON it issued. RCU saves both configurations for future switches.
+
+```sh
+rcu role
+rcu role core --node-listen 0.0.0.0:17881 --tls-cert /path/fullchain.pem --tls-key /path/privkey.pem
+rcu role node --node-config /path/edge-one.json
+rcu role core
+```
+
+Running modules and the console session stay active during the switch. Once a role is saved, RCU uses `role.json` on subsequent launches. This file contains the active role and the saved settings, including the node credential. When a CORE becomes a node, its former nodes lose their management connection. Issue enrollment files on the destination CORE and apply them on those nodes to move them.
 
 On the central server, run CORE and enroll each node under the same account and RCU home:
 
