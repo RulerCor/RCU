@@ -33,6 +33,8 @@
 
 ## 按角色安装
 
+RCFRP v0.10.1、RCPROXY v0.2.0 和 RCRemote v1.9.8 起，服务端程序由 RCU CORE 或已注册的普通节点启动。更新时从中央 CORE 选择目标主机，先执行 `rcu --host edge-one refresh`，再执行 `rcu --host edge-one upgrade ID`。更新 CORE 本机的实例时省略 `--host`。迁移旧服务时，先保留原生配置与数据并停用旧启动项和更新任务。
+
 `rcu catalog` 显示当前平台可用的角色。`install` 默认停用，`start` 会立即启动并记住启用状态，`stop` 会停用。`restart` 会启动已停用的实例。`configure` 仅合并给出的设置，运行中实例的参数变化会触发重启。
 
 ### RCFRP

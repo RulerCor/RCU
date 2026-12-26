@@ -1,5 +1,10 @@
 # 更新记录 / Changelog
 
+## v0.2.1
+
+- 默认目录提供由 RCU 启动的 RCFRP v0.10.1、RCPROXY v0.2.0 和 RCRemote v1.9.8 服务端模块。
+- The bundled catalog provides RCFRP v0.10.1, RCPROXY v0.2.0 and RCRemote v1.9.8 server modules for RCU-managed startup.
+
 ## v0.2.0
 
 - 支持中央 RCU CORE 和主动连接的普通节点。CORE 与节点都可以从同一份方案安装、配置和启动服务。

@@ -33,6 +33,8 @@ The default home is `%LOCALAPPDATA%\RCU` on Windows, `$XDG_CONFIG_HOME/rcu` or `
 
 ## Install roles
 
+Starting with RCFRP v0.10.1, RCPROXY v0.2.0 and RCRemote v1.9.8, server executables start through RCU CORE or an enrolled node. From CORE, run `rcu --host edge-one refresh` and `rcu --host edge-one upgrade ID` to update a remote instance. Omit `--host` for CORE-local instances. Preserve native configuration and state when migrating and disable the previous startup and update jobs.
+
 `rcu catalog` lists available roles. `install` creates a disabled instance. `start` starts and enables it. `stop` stops and disables it. `restart` also starts a disabled instance. `configure` merges the provided settings. Runtime changes restart affected processes.
 
 ### RCFRP

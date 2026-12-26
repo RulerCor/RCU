@@ -2,7 +2,7 @@
   "apiVersion": "rcu/v1",
   "product": "RCPROXY",
   "repository": "RulerCor/RCPROXY",
-  "version": "v0.1.1",
+  "version": "v0.2.0",
   "roles": [
     {
       "id": "rcproxy",
@@ -40,40 +40,40 @@
       ],
       "packages": {
         "linux-amd64": {
-          "file": "RCPROXY-v0.1.1-linux-amd64.tar.gz",
-          "size": 6217015,
-          "sha256": "56a127759a8d2c0da919353e5a5e96773a18989bd69825d60f641fa2ac443ea8",
-          "entry": "RCPROXY-v0.1.1-linux-amd64/rcproxy"
+          "file": "RCPROXY-v0.2.0-linux-amd64.tar.gz",
+          "size": 5925198,
+          "sha256": "82e5fa0c3e47e44e17863df8cd369612eaf369f8fcb0fa8a447a3eb154c12d78",
+          "entry": "RCPROXY-v0.2.0-linux-amd64/rcproxy"
         },
         "linux-arm64": {
-          "file": "RCPROXY-v0.1.1-linux-arm64.tar.gz",
-          "size": 5662608,
-          "sha256": "235afbc8d0429405838c986edc66ccd09d27e70cbb55e7eb653e54799d935250",
-          "entry": "RCPROXY-v0.1.1-linux-arm64/rcproxy"
+          "file": "RCPROXY-v0.2.0-linux-arm64.tar.gz",
+          "size": 5400505,
+          "sha256": "101910b47ff84111aafa5cf4fe2bbd59fa92c584be286df59d3708a9930c9326",
+          "entry": "RCPROXY-v0.2.0-linux-arm64/rcproxy"
         },
         "windows-amd64": {
-          "file": "RCPROXY-v0.1.1-windows-amd64.zip",
-          "size": 6318604,
-          "sha256": "7cf0d5fc81a291ddff9c9f97c66c1c8f3146e72a0be350f0c15eb9a9c9a10484",
-          "entry": "RCPROXY-v0.1.1-windows-amd64/rcproxy.exe"
+          "file": "RCPROXY-v0.2.0-windows-amd64.zip",
+          "size": 6016103,
+          "sha256": "8169f75401cd15fe8914533d651a30cc28bcdc2e1ec3454b6b1691362156bc57",
+          "entry": "RCPROXY-v0.2.0-windows-amd64/rcproxy.exe"
         },
         "windows-arm64": {
-          "file": "RCPROXY-v0.1.1-windows-arm64.zip",
-          "size": 5700011,
-          "sha256": "dc0bb83d9b075704119a3c384925873fad58752a6f3b22de7d6944894ea183e0",
-          "entry": "RCPROXY-v0.1.1-windows-arm64/rcproxy.exe"
+          "file": "RCPROXY-v0.2.0-windows-arm64.zip",
+          "size": 5430502,
+          "sha256": "f0ab529121a8f0e259601dbd607a9d99238164a1b5d3e7013a17d0d98c090aaf",
+          "entry": "RCPROXY-v0.2.0-windows-arm64/rcproxy.exe"
         },
         "darwin-amd64": {
-          "file": "RCPROXY-v0.1.1-darwin-amd64.tar.gz",
-          "size": 6311442,
-          "sha256": "a39c9bed7c7911f395a3ee54d29fa5cb5229891f209ade7746c3f1174e2c300e",
-          "entry": "RCPROXY-v0.1.1-darwin-amd64/rcproxy"
+          "file": "RCPROXY-v0.2.0-darwin-amd64.tar.gz",
+          "size": 6007218,
+          "sha256": "9a556f7729f57655ab217f15a449112d7532f987046b94390ce4ef20c233c5c5",
+          "entry": "RCPROXY-v0.2.0-darwin-amd64/rcproxy"
         },
         "darwin-arm64": {
-          "file": "RCPROXY-v0.1.1-darwin-arm64.tar.gz",
-          "size": 5859973,
-          "sha256": "6320ed69b3941693f1d1000ea6d7cdea2621080e41042ea78f78937b680a05ff",
-          "entry": "RCPROXY-v0.1.1-darwin-arm64/rcproxy"
+          "file": "RCPROXY-v0.2.0-darwin-arm64.tar.gz",
+          "size": 5586210,
+          "sha256": "dd55fde77037704c0f19957264a38f21e8c0214f7925dc6951a3739f8349e20d",
+          "entry": "RCPROXY-v0.2.0-darwin-arm64/rcproxy"
         }
       }
     },
@@ -89,40 +89,40 @@
       ],
       "packages": {
         "linux-amd64": {
-          "file": "RCPROXY-v0.1.1-linux-amd64.tar.gz",
-          "size": 6217015,
-          "sha256": "56a127759a8d2c0da919353e5a5e96773a18989bd69825d60f641fa2ac443ea8",
-          "entry": "RCPROXY-v0.1.1-linux-amd64/rcproxy"
+          "file": "RCPROXY-v0.2.0-linux-amd64.tar.gz",
+          "size": 5925198,
+          "sha256": "82e5fa0c3e47e44e17863df8cd369612eaf369f8fcb0fa8a447a3eb154c12d78",
+          "entry": "RCPROXY-v0.2.0-linux-amd64/rcproxy"
         },
         "linux-arm64": {
-          "file": "RCPROXY-v0.1.1-linux-arm64.tar.gz",
-          "size": 5662608,
-          "sha256": "235afbc8d0429405838c986edc66ccd09d27e70cbb55e7eb653e54799d935250",
-          "entry": "RCPROXY-v0.1.1-linux-arm64/rcproxy"
+          "file": "RCPROXY-v0.2.0-linux-arm64.tar.gz",
+          "size": 5400505,
+          "sha256": "101910b47ff84111aafa5cf4fe2bbd59fa92c584be286df59d3708a9930c9326",
+          "entry": "RCPROXY-v0.2.0-linux-arm64/rcproxy"
         },
         "windows-amd64": {
-          "file": "RCPROXY-v0.1.1-windows-amd64.zip",
-          "size": 6318604,
-          "sha256": "7cf0d5fc81a291ddff9c9f97c66c1c8f3146e72a0be350f0c15eb9a9c9a10484",
-          "entry": "RCPROXY-v0.1.1-windows-amd64/rcproxy.exe"
+          "file": "RCPROXY-v0.2.0-windows-amd64.zip",
+          "size": 6016103,
+          "sha256": "8169f75401cd15fe8914533d651a30cc28bcdc2e1ec3454b6b1691362156bc57",
+          "entry": "RCPROXY-v0.2.0-windows-amd64/rcproxy.exe"
         },
         "windows-arm64": {
-          "file": "RCPROXY-v0.1.1-windows-arm64.zip",
-          "size": 5700011,
-          "sha256": "dc0bb83d9b075704119a3c384925873fad58752a6f3b22de7d6944894ea183e0",
-          "entry": "RCPROXY-v0.1.1-windows-arm64/rcproxy.exe"
+          "file": "RCPROXY-v0.2.0-windows-arm64.zip",
+          "size": 5430502,
+          "sha256": "f0ab529121a8f0e259601dbd607a9d99238164a1b5d3e7013a17d0d98c090aaf",
+          "entry": "RCPROXY-v0.2.0-windows-arm64/rcproxy.exe"
         },
         "darwin-amd64": {
-          "file": "RCPROXY-v0.1.1-darwin-amd64.tar.gz",
-          "size": 6311442,
-          "sha256": "a39c9bed7c7911f395a3ee54d29fa5cb5229891f209ade7746c3f1174e2c300e",
-          "entry": "RCPROXY-v0.1.1-darwin-amd64/rcproxy"
+          "file": "RCPROXY-v0.2.0-darwin-amd64.tar.gz",
+          "size": 6007218,
+          "sha256": "9a556f7729f57655ab217f15a449112d7532f987046b94390ce4ef20c233c5c5",
+          "entry": "RCPROXY-v0.2.0-darwin-amd64/rcproxy"
         },
         "darwin-arm64": {
-          "file": "RCPROXY-v0.1.1-darwin-arm64.tar.gz",
-          "size": 5859973,
-          "sha256": "6320ed69b3941693f1d1000ea6d7cdea2621080e41042ea78f78937b680a05ff",
-          "entry": "RCPROXY-v0.1.1-darwin-arm64/rcproxy"
+          "file": "RCPROXY-v0.2.0-darwin-arm64.tar.gz",
+          "size": 5586210,
+          "sha256": "dd55fde77037704c0f19957264a38f21e8c0214f7925dc6951a3739f8349e20d",
+          "entry": "RCPROXY-v0.2.0-darwin-arm64/rcproxy"
         }
       }
     }

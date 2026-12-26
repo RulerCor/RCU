@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · [Download RCU](https://github.com/RulerCor/RCU/releases/latest) · [Deployment](docs/deployment.en.md) · [Module development](docs/modules.en.md) · [Changelog](CHANGELOG.md)
 
-RCU CORE manages [RCFRP](https://github.com/RulerCor/RCFRP), [RCPROXY](https://github.com/RulerCor/RCPROXY) and [RCRemote](https://github.com/Computerization/RCRemote) from one console. Run CORE on one server and connect ordinary RCU nodes on other servers over HTTPS. One plan can install, configure and start the roles available on the CORE host and on each node. Each project also works independently.
+RCU CORE manages [RCFRP](https://github.com/RulerCor/RCFRP), [RCPROXY](https://github.com/RulerCor/RCPROXY) and [RCRemote](https://github.com/Computerization/RCRemote) from one console. Run CORE on one server and connect ordinary RCU nodes on other servers over HTTPS. One plan can install, configure and start the roles available on the CORE host and on each node. New server modules for all three projects start through RCU CORE. The RCFRP publisher and RCRemote desktop client follow their own client installation flows.
 
 - **Install what you need.** CORE retrieves the files for the selected roles and platform. Modules run in separate processes. Only affected instances restart when settings change.
 - **Keep your data.** Each instance has its own working directory. Removal retains configuration, keys and application data. Rollback restores the previous deployment's program versions and runtime settings.
