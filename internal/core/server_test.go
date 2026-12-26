@@ -134,7 +134,7 @@ func TestServeAndBridge(t *testing.T) {
 	ctx, stop := context.WithCancel(context.Background())
 	defer stop()
 	done := make(chan error, 1)
-	go func() { done <- Serve(ctx, home, "", true, 0, false) }()
+	go func() { done <- Serve(ctx, home, "", true, 0, false, NodeOptions{}) }()
 	deadline := time.Now().Add(8 * time.Second)
 	for {
 		if _, e := Link(home); e == nil {

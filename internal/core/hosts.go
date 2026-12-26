@@ -47,6 +47,11 @@ func EditHosts(home, op, name string) error {
 	}
 	switch op {
 	case "add":
+		if _, err := os.Stat(nodeCredential(home, name)); err == nil {
+			return errors.New("name is already used by an enrolled RCU node")
+		} else if !os.IsNotExist(err) {
+			return err
+		}
 		if !slices.Contains(aliases, name) {
 			aliases = append(aliases, name)
 		}
@@ -138,6 +143,7 @@ func Bridge(home string, in io.Reader, out io.Writer) error {
 	}
 	if result.Status != nil {
 		result.Status.Hosts = nil
+		result.Status.Nodes = nil
 	}
 	return json.NewEncoder(out).Encode(result)
 }

@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · [Download RCU](https://github.com/RulerCor/RCU/releases/latest) · [Deployment](docs/deployment.en.md) · [Module development](docs/modules.en.md) · [Changelog](CHANGELOG.md)
 
-RCU manages [RCFRP](https://github.com/RulerCor/RCFRP), [RCPROXY](https://github.com/RulerCor/RCPROXY) and [RCRemote](https://github.com/Computerization/RCRemote) from one console. Choose roles on this computer or an authorized SSH host, preview the changes and install, configure, start, stop, update or remove instances. Each project also works independently.
+RCU CORE manages [RCFRP](https://github.com/RulerCor/RCFRP), [RCPROXY](https://github.com/RulerCor/RCPROXY) and [RCRemote](https://github.com/Computerization/RCRemote) from one console. Run CORE on one server and connect ordinary RCU nodes on other servers over HTTPS. One plan can install, configure and start the roles available on the CORE host and on each node. Each project also works independently.
 
 - **Install what you need.** CORE retrieves the files for the selected roles and platform. Modules run in separate processes. Only affected instances restart when settings change.
 - **Keep your data.** Each instance has its own working directory. Removal retains configuration, keys and application data. Rollback restores the previous deployment's program versions and runtime settings.
@@ -50,10 +50,10 @@ The official machine installer owns RCRemote on Windows. RCU verifies and stages
 
 ## Guides
 
-- [Deployment](docs/deployment.en.md) covers directories, ports, SSH hosts, offline installations, diagnostics and rollback.
+- [Central CORE and ordinary nodes](docs/deployment.en.md#central-core-and-ordinary-nodes) covers HTTPS enrollment and deployment across servers.
 - [Plans and modules](docs/modules.en.md) covers version pins, dependencies, fields, packages and extensions.
 - The [Windows x64](profiles/windows.json) and [Linux x64](profiles/linux.json) plans install common roles in a disabled state. Preview first, as matching instance IDs will be reconciled.
-- The [multi-host plan](profiles/hosts.json) assigns different roles to the local computer and a registered SSH host in one preview. Replace the example alias first.
+- The [multi-host plan](profiles/hosts.json) assigns different roles to the CORE host and an enrolled node or registered SSH host in one preview. Replace the example alias first.
 - [Building and packaging](docs/build.md) lists test commands and archive contents.
 
 ## License

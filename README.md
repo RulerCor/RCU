@@ -2,7 +2,7 @@
 
 [English](README.en.md) · [下载 RCU](https://github.com/RulerCor/RCU/releases/latest) · [部署手册](docs/deployment.md) · [接入新模块](docs/modules.md) · [更新记录](CHANGELOG.md)
 
-RCU 用一个管理台统一部署 [RCFRP](https://github.com/RulerCor/RCFRP)、[RCPROXY](https://github.com/RulerCor/RCPROXY) 和 [RCRemote](https://github.com/Computerization/RCRemote)。在本机或已授权的 SSH 主机上选择需要的角色，预览变更后即可安装、配置、启停、更新和卸载。三个项目仍支持独立使用。
+RCU CORE 集中部署 [RCFRP](https://github.com/RulerCor/RCFRP)、[RCPROXY](https://github.com/RulerCor/RCPROXY) 和 [RCRemote](https://github.com/Computerization/RCRemote)。在一台服务器运行 CORE，其余服务器运行 RCU 节点并主动通过 HTTPS 连接。CORE 所在机器和普通节点都可以运行目录中适合本机平台的服务。通过一份部署方案，可以给每台机器分配不同角色、版本、配置和启用状态。三个项目仍支持独立使用。
 
 - **按需装卸。** CORE 只获取所选平台和角色需要的文件。模块独立运行，调整一个实例时只重启受影响的进程。
 - **保留实例数据。** 每个实例单独保存配置、密钥和业务数据。卸载会移除托管程序，保留数据目录。可回滚到上一次部署的版本和运行配置。
@@ -50,10 +50,10 @@ Windows 上的 RCRemote 桌面版由官方机器级安装程序管理。RCU 校�
 
 ## 部署入口
 
-- [本机、远程主机与离线部署](docs/deployment.md) 介绍工作目录、端口、SSH、配置文件、检查与回滚。
+- [中央 CORE 与普通节点](docs/deployment.md#中央-core-与普通节点) 介绍 HTTPS 接入、开机运行和从一处管理多台服务器。
 - [方案和模块规范](docs/modules.md) 介绍版本固定、依赖、字段、发行包和扩展开发。
 - [Windows x64 方案](profiles/windows.json) 和 [Linux x64 方案](profiles/linux.json) 把常用角色安装为停用状态。已有同名实例会按方案调整，请先预览。
-- [多主机方案](profiles/hosts.json) 可在一次预览中分别给本机和已登记的 SSH 主机分配不同角色。先替换示例主机别名。
+- [多主机方案](profiles/hosts.json) 可在一次预览中分别给本机和已登记的普通节点或 SSH 主机分配不同角色。先替换示例主机别名。
 - [构建与打包](docs/build.md) 包含测试命令和发行包说明。
 
 ## 许可

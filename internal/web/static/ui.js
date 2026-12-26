@@ -168,11 +168,13 @@ export function header() {
     )
     .join('')
   const hosts = [...new Set(['', ...(v.hosts || []), S.target])]
+  const local = v.mode === 'core' || (S.target && v.nodes) ? t('CORE 本机', 'CORE host') : t('本机', 'Local')
+  const hostLabel = (h) => !h ? local : v.nodes?.[h] === false ? h + ' · ' + t('离线', 'Offline') : h
   $('#utilities').innerHTML =
-    `<label class="host">${icon('pc')}<select id="host" aria-label="${t('管理主机', 'Host')}">${hosts.map((h) => `<option value="${esc(h)}" ${S.target === h ? 'selected' : ''}>${esc(h || t('本机', 'Local'))}</option>`).join('')}</select>${icon('down', 16)}</label>
+    `<label class="host">${icon('pc')}<select id="host" aria-label="${t('管理主机', 'Host')}">${hosts.map((h) => `<option value="${esc(h)}" ${S.target === h ? 'selected' : ''}>${esc(hostLabel(h))}</option>`).join('')}</select>${icon('down', 16)}</label>
    <span class="divider"></span>${btn('lang', t('EN', '中文'), '', 'lang')}${glyph('theme', S.dark ? t('浅色模式', 'Light mode') : t('深色模式', 'Dark mode'), S.dark ? 'sun' : 'moon')}`
   $('#foot').innerHTML =
-    `<span>RCU CORE v${esc(v.version)}<i></i>${esc(platform())}</span>${link('https://github.com/RulerCor/RCU', icon('github') + ' GitHub')}`
+    `<span>${v.mode === 'node' ? t('RCU 节点', 'RCU node') : 'RCU CORE'} v${esc(v.version)}<i></i>${esc(platform())}</span>${link('https://github.com/RulerCor/RCU', icon('github') + ' GitHub')}`
 }
 export function heading() {
   const v = S.data
@@ -384,7 +386,9 @@ export const availableRoles = (v) =>
 function hostRows(host) {
   const data = S.targets.get(host)
   const label = data ? t('刷新模块', 'Reload roles') : t('选择模块', 'Select roles')
-  return `<section class="batch-host"><div><h3>${icon('pc')}${esc(host)}</h3>${btn('loadHost', label, data ? 'refresh' : 'add', 'quiet', `data-id="${esc(host)}"`)}</div>
+  const online = S.data.nodes?.[host]
+  const state = online === undefined ? '' : ' · ' + (online ? t('在线', 'Online') : t('离线', 'Offline'))
+  return `<section class="batch-host"><div><h3>${icon('pc')}${esc(host + state)}</h3>${btn('loadHost', label, data ? 'refresh' : 'add', 'quiet', `data-id="${esc(host)}" ${online === false ? 'disabled' : ''}`)}</div>
  ${data ? `<p class="note">${esc(data.platform)}</p>${batchRows(data.roles, data.selected, host)}` : ''}</section>`
 }
 export function deployHTML() {
@@ -395,7 +399,7 @@ export function deployHTML() {
  <div class="deploy-grid">
  <section class="sheet"><div class="sheet-head"><h2>${t('选择模块', 'Choose modules')}</h2><span>${esc(platform())}</span></div>
  <p>${t('批量安装后，逐个配置和启动实例。已安装的实例保持原状。', 'Install modules together, then configure and start each instance. Existing instances stay unchanged.')}</p>
- ${others.length ? `<h3 class="local-host">${icon('pc')}${t('本机', 'Local')}</h3>` : ''}
+ ${others.length ? `<h3 class="local-host">${icon('pc')}${v.mode === 'core' ? t('CORE 本机', 'CORE host') : t('本机', 'Local')}</h3>` : ''}
  ${batchRows(available, S.selected)}
  ${others.map(hostRows).join('')}
  <div class="bar"><span>${others.length ? t('仅部署勾选的角色', 'Selected roles only') : esc(address())}</span>${btn('review', t('预览部署', 'Review plan'), 'arrow', S.preview?.length ? 'outline' : 'primary', available.length || others.length ? '' : 'disabled')}</div>

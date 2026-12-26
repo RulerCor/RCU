@@ -54,7 +54,7 @@ func InitHome(home string) error {
 	if err := checkPrivate(home); err != nil {
 		return err
 	}
-	for _, name := range []string{"apps", "data", "cache", "catalog", "logs", "packages"} {
+	for _, name := range []string{"apps", "data", "cache", "catalog", "logs", "packages", "nodes"} {
 		if err := privateDir(filepath.Join(home, name)); err != nil {
 			return err
 		}

@@ -28,6 +28,11 @@ const usage = `RCU CORE · 模块管理 / Module management
 rcu                           Start the local CORE and open the console
 rcu up [plan.json]            Start in the background, optionally deploy
 rcu serve [--browser]         Run in the foreground
+rcu serve --node-listen ADDRESS --tls-cert FILE --tls-key FILE
+                              Run the central CORE with an HTTPS node endpoint
+rcu serve --node-config FILE   Run an ordinary node connected to CORE
+rcu enroll NODE HTTPS-ORIGIN   Print a new node credential JSON on the central host
+rcu unenroll NODE              Revoke an ordinary node on the central host
 rcu open | link | down        Browser, one-use sign-in link or graceful shutdown
 rcu catalog | status          Available modules or managed instances
 rcu install MODULE [--as ID] [key=value ...]
@@ -59,6 +64,8 @@ type options struct {
 	json, offline, browser                             bool
 	port                                               int
 	args                                               []string
+	nodeConfig                                         string
+	nodes                                              core.NodeOptions
 }
 
 func parse(args []string) (options, error) {
@@ -76,6 +83,10 @@ func parse(args []string) (options, error) {
 	fs.BoolVar(&o.offline, "offline", false, "")
 	fs.BoolVar(&o.browser, "browser", false, "")
 	fs.IntVar(&o.port, "port", 17880, "")
+	fs.StringVar(&o.nodes.Listen, "node-listen", "", "")
+	fs.StringVar(&o.nodes.Cert, "tls-cert", "", "")
+	fs.StringVar(&o.nodes.Key, "tls-key", "", "")
+	fs.StringVar(&o.nodeConfig, "node-config", "", "")
 	flags := []string{}
 	for n := 0; n < len(args); n++ {
 		a := args[n]
@@ -91,7 +102,7 @@ func parse(args []string) (options, error) {
 			continue
 		}
 		flags = append(flags, a)
-		if slices.Contains([]string{"--as", "--requires", "--restart", "--home", "--host", "--packages", "--port", "--platform"}, a) {
+		if slices.Contains([]string{"--as", "--requires", "--restart", "--home", "--host", "--packages", "--port", "--platform", "--node-listen", "--tls-cert", "--tls-key", "--node-config"}, a) {
 			n++
 			if n >= len(args) {
 				return o, fmt.Errorf("%s requires a value", a)
@@ -136,8 +147,30 @@ func run(args []string) error {
 		o.browser = true
 	}
 	action, rest := o.args[0], o.args[1:]
-	if o.host != "" && slices.Contains([]string{"up", "serve", "down", "open", "link", "register", "unregister", "bridge", "logs", "hosts", "folder", "setup", "show", "desktop", "system-apps", "bundle", "validate", "manifest", "scaffold", "reload"}, action) {
+	if o.host != "" && slices.Contains([]string{"up", "serve", "down", "open", "link", "register", "unregister", "bridge", "logs", "hosts", "folder", "setup", "show", "desktop", "system-apps", "bundle", "validate", "manifest", "scaffold", "reload", "enroll", "unenroll"}, action) {
 		return errors.New("use this command on the local host")
+	}
+	if o.nodeConfig != "" || o.nodes.Listen != "" || o.nodes.Cert != "" || o.nodes.Key != "" {
+		if action != "serve" && action != "up" {
+			return errors.New("node startup options require rcu serve or rcu up")
+		}
+		for _, path := range []*string{&o.nodeConfig, &o.nodes.Cert, &o.nodes.Key} {
+			if *path != "" {
+				*path, e = filepath.Abs(*path)
+				if e != nil {
+					return e
+				}
+			}
+		}
+		if o.nodeConfig != "" {
+			o.nodes.Client, e = core.ReadNodeConfig(o.nodeConfig)
+			if e != nil {
+				return e
+			}
+		}
+		if e := o.nodes.Validate(); e != nil {
+			return e
+		}
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -150,6 +183,20 @@ func run(args []string) error {
 		return nil
 	case "bridge":
 		return core.Bridge(o.home, os.Stdin, os.Stdout)
+	case "enroll":
+		if len(rest) != 2 {
+			return errors.New("usage: rcu enroll NODE HTTPS-ORIGIN")
+		}
+		cfg, err := core.Enroll(o.home, rest[0], rest[1])
+		if err != nil {
+			return err
+		}
+		return printJSON(cfg)
+	case "unenroll":
+		if len(rest) != 1 {
+			return errors.New("usage: rcu unenroll NODE")
+		}
+		return core.Unenroll(o.home, rest[0])
 	case "serve":
 		if len(rest) != 0 {
 			return errors.New("usage: rcu serve [--browser]")
@@ -159,7 +206,7 @@ func run(args []string) error {
 				return rcu.OpenLocal(link)
 			}
 		}
-		return core.Serve(ctx, o.home, o.local, o.offline, o.port, o.browser)
+		return core.Serve(ctx, o.home, o.local, o.offline, o.port, o.browser, o.nodes)
 	case "up":
 		if len(rest) > 1 {
 			return errors.New("usage: rcu up [plan.json]")
@@ -403,6 +450,9 @@ func readPlan(name string) (*rcu.Plan, error) {
 
 func startCore(ctx context.Context, o options) error {
 	if status, e := core.Call(ctx, o.home, rcu.Request{Action: "status"}); e == nil && status.Status != nil {
+		if o.nodes.Listen != "" || o.nodes.Client != nil {
+			return errors.New("RCU already running, restart it to change node startup options")
+		}
 		if o.offline && !status.Status.Offline {
 			return errors.New("existing CORE is online, restart it with --offline")
 		}
@@ -423,6 +473,12 @@ func startCore(ctx context.Context, o options) error {
 		return e
 	}
 	args := []string{"serve", "--home", o.home, "--port", strconv.Itoa(o.port)}
+	if o.nodes.Listen != "" {
+		args = append(args, "--node-listen", o.nodes.Listen, "--tls-cert", o.nodes.Cert, "--tls-key", o.nodes.Key)
+	}
+	if o.nodeConfig != "" {
+		args = append(args, "--node-config", o.nodeConfig)
+	}
 	if o.offline {
 		args = append(args, "--offline")
 	}
@@ -523,7 +579,20 @@ func invoke(ctx context.Context, o options, q rcu.Request) error {
 					fmt.Fprintln(w, ev.Time.Local().Format("01-02 15:04:05")+"\t"+ev.ID+"\t"+ev.Action+"\t"+ev.Message)
 				}
 			default:
-				fmt.Printf("RCU CORE %s   %s   revision %d   %s\n", v.Version, v.Platform, v.Revision, v.Home)
+				product := "RCU CORE"
+				if v.Mode == "node" {
+					product = "RCU node"
+				}
+				fmt.Printf("%s %s   %s   revision %d   %s\n", product, v.Version, v.Platform, v.Revision, v.Home)
+				for _, name := range v.Hosts {
+					if online, native := v.Nodes[name]; native {
+						state := "offline"
+						if online {
+							state = "online"
+						}
+						fmt.Fprintf(w, "Node %s\t%s\n", name, state)
+					}
+				}
 				if v.Progress != nil {
 					fmt.Println(v.Progress.ID, v.Progress.Stage, v.Progress.Done, v.Progress.Total)
 				}

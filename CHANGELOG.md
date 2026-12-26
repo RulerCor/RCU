@@ -1,5 +1,10 @@
 # 更新记录 / Changelog
 
+## 开发中 / Unreleased
+
+- 支持中央 RCU CORE 和主动连接的普通节点。CORE 与节点都可以从同一份方案安装、配置和启动服务。
+- The central RCU CORE accepts outbound connections from enrolled nodes. One plan can install, configure and start services on the CORE host and its nodes.
+
 ## v0.1.0
 
 - RCU CORE 提供一个中英文管理台和 CLI，按平台管理 RCFRP、RCPROXY 与 RCRemote 的 8 种角色。

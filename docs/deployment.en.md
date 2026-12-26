@@ -107,7 +107,36 @@ rcu verify
 
 Bundles contain the selected releases, full descriptors of the corresponding products, a disabled version-pinned plan and checksums. `--offline` disables CORE downloads and release discovery. Modules follow their own network settings. `RCU_PACKAGES` is the environment equivalent of `--packages`.
 
-## Remote hosts
+## Central CORE and ordinary nodes
+
+Build RCU from source to use node mode. The v0.1.0 release supports SSH management as described below.
+
+Run CORE on one server and the RCU node on each additional server. The same executable provides both roles. Nodes connect outbound to a dedicated HTTPS listener. The console remains on loopback. Use a server certificate trusted by every node, and restart CORE after replacing its certificate files.
+
+On the central server, run CORE and enroll each node under the same account and RCU home:
+
+```sh
+rcu serve --node-listen 0.0.0.0:17881 --tls-cert /path/fullchain.pem --tls-key /path/privkey.pem
+# In a second shell
+umask 077
+rcu enroll edge-one https://rcu.example.com:17881 > edge-one.json
+```
+
+Transfer the credential securely to the node service account. On Linux, set its permissions to `0600`. Provide each node its own credential. On the target server:
+
+```sh
+rcu serve --node-config /path/edge-one.json
+```
+
+Use the same RCU home to retain existing RCU-managed modules. Stop the previous RCU process before starting the new one. For persistent operation, use the systemd unit below with the appropriate startup arguments. From an administration computer, forward the local console with `ssh -L 17880:127.0.0.1:17880 user@rcu.example.com`. Run `rcu link` on the CORE server and open its one-use link on the administration computer.
+
+On CORE, `rcu status` shows node availability, and `rcu --host edge-one status` shows the target catalog and instances. Run `rcu unenroll edge-one` to revoke the credential. Running modules continue under their local manager.
+
+In the [multi-host plan](../profiles/hosts.json), `local` means the CORE host. Use node names for the other targets. Set `enabled: true` to start a role after deployment. Targets retrieve packages for their platform. Install roles disabled when they need native configuration, supply the files on each target, then apply an enabled plan. Windows RCRemote desktop Setup still requires local confirmation. Register custom descriptors on each target that uses them.
+
+Nodes reconnect automatically and continue running enabled modules if CORE is unavailable. After a lost connection, check the target state before retrying a change. CORE does not resend delivered jobs.
+
+## SSH hosts
 
 Install RCU and start CORE on the target. The SSH account must be able to run `rcu bridge` non-interactively under the same account and home directory. The default home is recommended. Configure an OpenSSH alias, verify and save the host key, then confirm unattended login works. Use an alias starting with a lowercase letter and containing only lowercase letters, digits and hyphens.
 
@@ -123,9 +152,9 @@ Local CORE forwards management requests over OpenSSH to registered aliases. The 
 
 ### Deploy to several hosts
 
-Under **Local → Deploy**, click **Select roles** next to a registered alias. CORE reads the target catalog and excludes installed modules. Select roles for the local computer and remote hosts, then click **Review plan**. This installs disabled instances. Use **Reload roles** to refresh a target after its configuration changes.
+Under **CORE host → Deploy** (or **Local → Deploy** in standalone mode), click **Select roles** next to an enrolled node or registered SSH alias. CORE reads the target catalog and excludes installed modules. Select roles for the local computer and remote hosts, then click **Review plan**. This installs disabled instances. Use **Reload roles** to refresh a target after its configuration changes.
 
-For custom instance names, settings, dependencies and enablement, replace `edge-one` in the [multi-host example](../profiles/hosts.json) with a registered alias. Select **Local** in the console and import the file on **Deploy**, or use these commands locally without `--host`.
+For custom instance names, settings, dependencies and enablement, replace `edge-one` in the [multi-host example](../profiles/hosts.json) with an enrolled node name or registered SSH alias. Select **CORE host** or **Local** in the console and import the file on **Deploy**, or use these commands locally without `--host`.
 
 ```sh
 rcu plan profiles/hosts.json
@@ -133,7 +162,7 @@ rcu apply profiles/hosts.json
 rcu --host edge-one status
 ```
 
-CORE checks every host and pins each target's package versions and deployment revision. If any preflight fails, no deployment starts. After successful checks, each machine downloads, installs and switches in file order. Each machine commits independently. A failure stops further work and lists completed targets. Verify actual state after SSH interruptions. To revert, review each target's previous deployment before using `rcu rollback` or `rcu --host edge-one rollback` individually. Give each home a single target name.
+CORE checks every host and pins each target's package versions and deployment revision. If any preflight fails, no deployment starts. After successful checks, each machine downloads, installs and switches in file order. Each machine commits independently. A failure stops further work and lists completed targets. Verify actual state after connection interruptions. To revert, review each target's previous deployment before using `rcu rollback` or `rcu --host edge-one rollback` individually. Give each home a single target name.
 
 ## Linux user service
 
@@ -148,4 +177,4 @@ systemctl --user enable --now rcu.service
 systemctl --user status rcu.service
 ```
 
-Stop any CORE already using the same home first. Once managed by systemd, use `systemctl --user stop rcu.service`. Availability after logout depends on the user's service policy.
+Stop any CORE already using the same home first. Once managed by systemd, use `systemctl --user stop rcu.service`. For unattended startup, enable linger for the service account, for example `sudo loginctl enable-linger rcu`. Use `systemctl --user edit rcu.service` to set the central or node startup arguments. Put an empty `ExecStart=` before the replacement command.

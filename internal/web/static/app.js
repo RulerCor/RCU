@@ -85,7 +85,11 @@ function explain(message) {
     ['invalid instance ID', '实例名称须以小写字母开头，限 1–40 个小写字母、数字或连字符。'],
     ['dependency cycle', '实例之间形成了循环依赖。'],
     ['preflight failed on', '主机预检失败，没有执行变更。'],
-    ['unregistered host', '未登记该主机。请先在本机执行 rcu hosts add 并指定 SSH 别名。'],
+    ['unregistered host', '该主机尚未登记。请在 CORE 上登记普通节点或 SSH 主机。'],
+    ['RCU node is offline', '节点当前离线。请检查节点服务和到 CORE 的 HTTPS 连接。'],
+    ['RCU node listener is disabled', 'CORE 尚未开启节点连接入口。'],
+    ['RCU node result unknown', '未收到节点回执。请先刷新目标状态，再决定是否重试。'],
+    ['RCU node did not receive', '节点未领取操作。恢复连接后可以重试。'],
     ['deployment stopped on', '部署中断，请核对各目标主机的状态。'],
     ['deployment changed', '其他操作已更改部署，请刷新后重新预览。'],
     ['CORE busy', '当前主机正在执行其他操作，请稍后重试。'],
@@ -331,6 +335,8 @@ async function poll(force = false) {
       v.instances,
       v.events?.[0],
       v.hosts,
+      v.nodes,
+      v.mode,
       v.desktopVersion,
     ])
     const changed = snapshotSignature !== signature

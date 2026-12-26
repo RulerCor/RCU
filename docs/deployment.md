@@ -4,7 +4,7 @@
 
 ## 启动 CORE
 
-解压对应平台的 RCU。使用专用的普通用户账号运行，桌面模块需在图形会话中启动。以下命令假设程序已经位于 PATH。Windows 可在 PowerShell 中用 `.\rcu.exe` 替代 `rcu`。
+解压对应平台的 RCU。使用专用的普通用户账号运行，桌面模块需在图形会话中启动。以下命令假设程序已经位于 PATH。中央 CORE 与普通节点的启动方法见下文。Windows 可在 PowerShell 中用 `.\rcu.exe` 替代 `rcu`。
 
 | 命令 | 效果 |
 | --- | --- |
@@ -107,7 +107,56 @@ rcu verify
 
 离线包只保存所选发行文件、所属产品的完整描述、按版本固定的停用方案和校验和。`--offline` 禁止 CORE 在线下载与刷新版本。模块本身的网络行为由各自的配置决定。`--packages` 也可用 `RCU_PACKAGES` 设置。
 
-## 管理其他主机
+## 中央 CORE 与普通节点
+
+这一节的节点模式需要用包含节点功能的 RCU 源码构建。已发布的 v0.1.0 支持下文的 SSH 管理。
+
+在一台服务器运行中央 CORE，其余服务器运行普通节点。同一个 RCU 可执行文件支持两种角色。节点主动连接 CORE，只有中央服务器需要开放节点管理端口。管理台继续绑定回环地址。
+
+### 启动中央 CORE
+
+准备固定地址和与它匹配的 HTTPS 证书。所有节点必须信任证书的颁发机构。使用内部 CA 时，将 CA 加入各节点的系统信任库。更换证书后重启 RCU 载入新文件。
+
+```sh
+rcu serve --node-listen 0.0.0.0:17881 --tls-cert /path/fullchain.pem --tls-key /path/privkey.pem
+```
+
+管理电脑可用 `ssh -L 17880:127.0.0.1:17880 user@rcu.example.com` 转发管理台。在中央服务器执行 `rcu link`，用管理电脑打开输出的一次性地址。
+
+### 接入普通节点
+
+在中央服务器使用运行 CORE 的用户和数据目录，为每台节点签发一份独立凭据。
+
+```sh
+umask 077
+rcu enroll edge-one https://rcu.example.com:17881 > edge-one.json
+```
+
+通过受保护的通道把文件传到目标机，由 RCU 服务账号保管。Linux 将凭据文件权限设为 `0600`。持有该文件即可作为此节点连接 CORE。
+
+```sh
+rcu serve --node-config /path/edge-one.json
+```
+
+可以沿用目标机已有的 RCU 工作目录。先停止使用该目录的旧进程，再以新启动参数运行。已启用的 RCU 模块按保存的状态恢复。CORE 和节点均可用 `rcu up` 加相同参数后台运行，或用下方 systemd 服务配置开机启动。
+
+在中央 CORE 执行 `rcu status` 查看各节点在线状态。使用 `rcu --host edge-one status` 查看目标的平台、目录和实例。撤销凭据执行 `rcu unenroll edge-one`。移除管理授权后，已启动的业务继续由该机器本地管理。
+
+### 在两种主机上部署
+
+把 [多主机样例](../profiles/hosts.json) 中的 `local` 用于 CORE 所在机器，其他名称换成已登记的节点名。给每台机器分配对应角色。方案中 `enabled: true` 会在部署成功后启动实例，并记住启用状态。
+
+```sh
+rcu plan profiles/hosts.json
+rcu apply profiles/hosts.json
+rcu --host edge-one verify
+```
+
+每个目标按本机平台下载和校验发行包，也可以读取本地离线包。需要 RCFRP 或 RCPROXY 节点身份、原生证书或组织配置的角色，可以先以停用状态安装，按对应角色说明在目标放好文件，再应用启用方案。Windows 的 RCRemote 桌面 Setup 仍需在目标机确认。自定义模块描述需在每台会运行该模块的机器上注册。
+
+普通节点断线后会自动重连，业务实例由节点本地管理。连接中断时，已发出的操作可能已经在目标机执行。恢复连接后先核对目标状态，再预览下一次变更。CORE 不会重发已交付的任务。
+
+## 通过 SSH 管理主机
 
 目标机安装 RCU 并启动 CORE，使登录账号能在非交互 SSH 中直接执行 `rcu bridge`。确保远端命令使用相同用户和工作目录。建议使用默认数据目录。先在本机 OpenSSH 中配置别名、核对并保存目标主机公钥，确认可以无交互登录。别名用小写字母开头，仅含小写字母、数字和连字符。
 
@@ -123,9 +172,9 @@ rcu hosts remove edge-one
 
 ### 一次分配多台主机
 
-在「本机 → 部署」里，点击已登记主机旁的「选择模块」。CORE 会读取该机的可用角色，排除已安装的模块。分别勾选本机和远程主机的角色，再点「预览部署」。这种方式默认安装为停用状态。配置变化后可点「刷新模块」重新读取。
+在「CORE 本机 → 部署」里，点击已登记节点或 SSH 主机旁的「选择模块」。CORE 会读取该机的可用角色，排除已安装的模块。分别勾选本机和远程主机的角色，再点「预览部署」。这种方式默认安装为停用状态。配置变化后可点「刷新模块」重新读取。
 
-若要同时指定实例名、设置、依赖和启用状态，先将 [多主机样例](../profiles/hosts.json) 中的 `edge-one` 换成已登记的别名。选择管理台右上角的「本机」，在「部署」中导入该文件，或在本机逐步执行以下命令。不要同时加 `--host`。
+若要同时指定实例名、设置、依赖和启用状态，先将 [多主机样例](../profiles/hosts.json) 中的 `edge-one` 换成已登记的节点名或 SSH 别名。选择管理台右上角的「CORE 本机」或「本机」，在「部署」中导入该文件，或在本机逐步执行以下命令。不要同时加 `--host`。
 
 ```sh
 rcu plan profiles/hosts.json
@@ -133,7 +182,7 @@ rcu apply profiles/hosts.json
 rcu --host edge-one status
 ```
 
-CORE 先预检所有主机，固定每台的目录版本和部署修订号。任何预检失败都不会开始应用。预检成功后，按文件顺序逐台下载、安装并切换。每台机器独立提交。中途失败会停止后续目标，并列出已完成的主机。SSH 中断后先确认目标机的实际状态。需要撤销时，核对每台的上一份部署并分别执行 `rcu rollback` 或 `rcu --host edge-one rollback`。请勿把同一工作目录登记成多个目标。
+CORE 先预检所有主机，固定每台的目录版本和部署修订号。任何预检失败都不会开始应用。预检成功后，按文件顺序逐台下载、安装并切换。每台机器独立提交。中途失败会停止后续目标，并列出已完成的主机。连接中断后先确认目标机的实际状态。需要撤销时，核对每台的上一份部署并分别执行 `rcu rollback` 或 `rcu --host edge-one rollback`。请勿把同一工作目录登记成多个目标。
 
 ## Linux 用户服务
 
@@ -148,4 +197,4 @@ systemctl --user enable --now rcu.service
 systemctl --user status rcu.service
 ```
 
-先停掉同一目录的前台或后台 CORE。改用 systemd 后，用 `systemctl --user stop rcu.service` 关闭。退出登录后的可用性取决于该账号的用户服务策略。
+先停掉同一目录的前台或后台 CORE。改用 systemd 后，用 `systemctl --user stop rcu.service` 关闭。需要让服务在服务器开机后自动运行时，由管理员为该账号启用 linger，例如 `sudo loginctl enable-linger rcu`。可用 `systemctl --user edit rcu.service` 配置中央 CORE 或普通节点的启动参数。覆盖 `ExecStart` 时先写空的 `ExecStart=`，再写包含运行路径和角色参数的完整命令。

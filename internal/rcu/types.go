@@ -213,6 +213,8 @@ type Snapshot struct {
 	Progress       *Progress         `json:"progress,omitempty"`
 	Rollback       []Change          `json:"rollback,omitempty"`
 	Hosts          []string          `json:"hosts,omitempty"`
+	Nodes          map[string]bool   `json:"nodes,omitempty"`
+	Mode           string            `json:"mode,omitempty"`
 	DesktopVersion string            `json:"desktopVersion,omitempty"`
 	ProxyPorts     map[string]string `json:"proxyPorts,omitempty"`
 }
